@@ -435,6 +435,17 @@ h1.big{font-size:22px;margin:2px 0 12px}
   <div class="note-bar" id="omsg" style="margin-top:8px"></div>
   <div class="btns" style="margin-top:8px"><button class="send btn pri" id="ogo" style="background:var(--wa);border-color:var(--wa)">Enviar pedido pelo WhatsApp</button><button class="btn" id="ono">Voltar</button></div>
 </div></div>
+<div class="modal" id="cmodal" hidden><div class="mbox">
+  <h2 id="ctitle">Novo cliente</h2>
+  <div class="fields">
+    <label>Nome<input id="cnome"></label>
+    <label>WhatsApp (com DDD)<input id="cfone" inputmode="tel"></label>
+    <label>Endereço<input id="cend"></label>
+    <label>Observações<input id="cobs"></label>
+  </div>
+  <div class="note-bar" id="cmsg" style="margin-top:8px"></div>
+  <div class="btns" style="margin-top:8px"><button class="btn pri" id="cok">Salvar</button><button class="btn" id="cno">Cancelar</button></div>
+</div></div>
 <div class="modal" id="lmodal" hidden><div class="mbox">
   <h2 style="margin:0 0 6px">Entrar</h2>
   <p class="hint">Entre para salvar as alterações na nuvem e usar em qualquer aparelho.</p>
@@ -791,7 +802,7 @@ function cloudStart(){
   $("#lgo").addEventListener("click",go);$("#lsenha").addEventListener("keydown",e=>{if(e.key==="Enter")go()})}
 
 /* ---------- pedidos recebidos (painel) ---------- */
-let PED=[],pedUnsub=null,PD={v:"ped",st:"novo"};
+let PED=[],CLIS=[],CDER=[],CE="",pedUnsub=null,clisUnsub=null,PD={v:"ped",st:"novo"};
 const ST=[["novo","Novos"],["separando","Separando"],["entregue","Entregues"],["cancelado","Cancelados"],["todos","Todos"]];
 const stOk=s=>["novo","separando","entregue","cancelado"].includes(s)?s:"novo";
 const num_=v=>{v=Number(v);return isFinite(v)?v:0};
@@ -802,8 +813,9 @@ function pedBadge(){const n=PED.filter(p=>stOk(p.status)==="novo").length,b=$("#
 function pedStart(){if(pedUnsub||!FS)return;
   pedUnsub=FS.collection("pedidos").orderBy("criado","desc").limit(300).onSnapshot(s=>{
     PED=s.docs.map(d=>{const x=d.data(),c=x.criado;return{...x,id:d.id,ms:c&&c.toMillis?c.toMillis():Date.now()}});
-    pedBadge();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e))}
-function pedStop(){if(pedUnsub){pedUnsub();pedUnsub=null}PED=[];pedBadge()}
+    pedBadge();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
+  clisUnsub=FS.collection("clientes").onSnapshot(s=>{CLIS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("clientes",e))}
+function pedStop(){if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
 function renderPed(){
   if(!CL.user){$("#pdsub").innerHTML="";$("#pdst").innerHTML="";$("#pdbody").innerHTML=`<div class="empty">Entre na sua conta (☁ Entrar) para ver os pedidos recebidos.</div>`;return}
   $("#pdsub").innerHTML=[["ped","Pedidos"],["cli","Clientes"],["top","Mais vendidos"]].map(d=>`<button class="chip" data-v="${d[0]}" aria-pressed="${PD.v===d[0]}">${d[1]}</button>`).join("");
@@ -815,17 +827,34 @@ function renderPed(){
 <div class="pc"><b>${esc(c.nome)}</b> · <a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a> · ${esc(p.entrega)}${c.end?" — "+esc(c.end):""}</div>
 <ul>${its.map(i=>`<li>${esc(num_(i.qtd))}x ${esc(i.nome)} <i>${i.preco!=null?esc(brl(num_(i.preco)*num_(i.qtd))):"a consultar"}</i></li>`).join("")}</ul>${p.obs?`<div class="po">Obs: ${esc(p.obs)}</div>`:""}
 <div class="pa"><select data-st>${ST.slice(0,4).map(d=>`<option value="${d[0]}" ${d[0]===s?"selected":""}>${d[1].replace(/s$/,"")}</option>`).join("")}</select><a class="btn" href="${esc(waTo(c.fone,"Olá "+String(c.nome||"")+"! Sobre o pedido "+String(p.num||"")+": "))}" target="_blank" rel="noopener">Responder no WhatsApp</a><button class="ic del" data-del title="Excluir">🗑</button></div></div>`}).join("")||`<div class="empty">Nenhum pedido aqui.</div>`}
-  else if(PD.v==="cli"){const m={};live.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||String(c.nome);const x=m[k]||(m[k]={nome:c.nome,fone:c.fone,n:0,tot:0,last:0});x.n++;x.tot+=num_(p.total);if(p.ms>x.last){x.last=p.ms;x.nome=c.nome}});
-    const rows=Object.values(m).sort((a,b)=>b.last-a.last);
-    h=rows.length?`<table class="ptab"><tr><th>Cliente</th><th>WhatsApp</th><th>Pedidos</th><th>Total</th><th>Último</th></tr>${rows.map(x=>`<tr><td>${esc(x.nome)}</td><td><a href="${esc(waTo(x.fone))}" target="_blank" rel="noopener">${esc(x.fone)}</a></td><td>${x.n}</td><td>${esc(brl(x.tot))}</td><td>${esc(fdt(x.last))}</td></tr>`).join("")}</table>`:`<div class="empty">Ainda não há clientes.</div>`}
+  else if(PD.v==="cli"){const stat={};live.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);const x=stat[k]||(stat[k]={nome:c.nome,fone:c.fone,end:c.end,n:0,tot:0,last:0});x.n++;x.tot+=num_(p.total);if(p.ms>x.last){x.last=p.ms;x.nome=c.nome;x.end=c.end}});
+    const regKeys=new Set(CLIS.map(c=>dig(c.fone)));
+    const reg=CLIS.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),"pt"));
+    CDER=Object.entries(stat).filter(([k])=>!regKeys.has(k)).map(([k,x])=>({k,...x})).sort((a,b)=>b.last-a.last);
+    h=`<div class="bar"><button class="btn pri" data-cnew>+ Novo cliente</button></div>`+
+    (reg.length?`<table class="ptab"><tr><th>Cliente</th><th>WhatsApp</th><th>Pedidos</th><th>Total</th><th>Último</th><th></th></tr>${reg.map(c=>{const x=stat[dig(c.fone)]||{n:0,tot:0,last:0};return`<tr><td>${esc(c.nome)}${c.end?`<br><small>${esc(c.end)}</small>`:""}${c.obs?`<br><small>${esc(c.obs)}</small>`:""}</td><td><a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a></td><td>${esc(x.n)}</td><td>${esc(brl(x.tot))}</td><td>${x.last?esc(fdt(x.last)):"—"}</td><td style="white-space:nowrap"><button class="ic" data-cedit="${esc(c.id)}" title="Editar">✎</button> <button class="ic del" data-cdel="${esc(c.id)}" title="Excluir">🗑</button></td></tr>`}).join("")}</table>`:`<div class="empty">Nenhum cliente cadastrado. Use “+ Novo cliente”.</div>`)+
+    (CDER.length?`<h3 style="margin:18px 0 6px;font-size:14px;color:var(--brand-d)">Fizeram pedidos, mas não estão cadastrados</h3><table class="ptab"><tr><th>Cliente</th><th>WhatsApp</th><th>Pedidos</th><th>Total</th><th></th></tr>${CDER.map((x,i)=>`<tr><td>${esc(x.nome)}</td><td><a href="${esc(waTo(x.fone))}" target="_blank" rel="noopener">${esc(x.fone)}</a></td><td>${esc(x.n)}</td><td>${esc(brl(x.tot))}</td><td><button class="btn" data-creg="${i}">Cadastrar</button></td></tr>`).join("")}</table><p class="hint">Para remover um cliente desta lista, exclua os pedidos dele na aba Pedidos.</p>`:"")}
   else{const m={};live.forEach(p=>(Array.isArray(p.itens)?p.itens:[]).forEach(i=>{const k=String(i.nome),x=m[k]||(m[k]={nome:k,q:0,v:0});x.q+=num_(i.qtd);x.v+=num_(i.preco)*num_(i.qtd)}));
     const rows=Object.values(m).sort((a,b)=>b.q-a.q).slice(0,20),mx=rows.length?rows[0].q:1;
     h=rows.length?`<table class="ptab"><tr><th>Produto</th><th>Qtd</th><th>Valor</th></tr>${rows.map(x=>`<tr><td>${esc(x.nome)}<span class="tb" style="width:${Math.max(4,Math.round(x.q/mx*100))}%"></span></td><td>${esc(x.q)}</td><td>${esc(brl(x.v))}</td></tr>`).join("")}</table>`:`<div class="empty">Ainda não há vendas.</div>`}
   $("#pdbody").innerHTML=h}
+function cOpen(id,pre){CE=id||"";const c=id?CLIS.find(x=>x.id===id):(pre||{});$("#ctitle").textContent=id?"Editar cliente":"Novo cliente";$("#cnome").value=(c&&c.nome)||"";$("#cfone").value=(c&&c.fone)||"";$("#cend").value=(c&&c.end)||"";$("#cobs").value=(c&&c.obs)||"";$("#cmsg").textContent="";$("#cmodal").hidden=false;$("#cnome").focus()}
+$("#cno").addEventListener("click",()=>$("#cmodal").hidden=true);
+$("#cok").addEventListener("click",async()=>{if(!FS||!CL.user)return;const nome=$("#cnome").value.trim(),fone=dig($("#cfone").value),end=$("#cend").value.trim(),obs=$("#cobs").value.trim();
+  if(nome.length<2)return $("#cmsg").textContent="Informe o nome.";
+  if(fone.length<10)return $("#cmsg").textContent="Informe o WhatsApp com DDD.";
+  if(CLIS.some(c=>c.id!==CE&&dig(c.fone)===fone))return $("#cmsg").textContent="Já existe um cliente com esse WhatsApp.";
+  const d={nome:nome.slice(0,100),fone,end:end.slice(0,200),obs:obs.slice(0,300)};
+  try{if(CE)await FS.collection("clientes").doc(CE).update(d);else await FS.collection("clientes").add({...d,criado:Date.now()});$("#cmodal").hidden=true}catch(e){$("#cmsg").textContent="Não salvou (sem permissão ou sem conexão)."}});
 $("#pdsub").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b){PD.v=b.dataset.v;renderPed()}});
 $("#pdst").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){PD.st=b.dataset.s;renderPed()}});
 $("#pdbody").addEventListener("change",e=>{const s=e.target.closest("[data-st]");if(!s||!FS)return;const id=s.closest(".pcard").dataset.id;FS.collection("pedidos").doc(id).update({status:stOk(s.value)}).catch(()=>{$("#saved").textContent="Sem permissão"})});
-$("#pdbody").addEventListener("click",e=>{const d=e.target.closest("[data-del]");if(!d||!FS)return;if(!confirm("Excluir este pedido? Não dá para desfazer."))return;FS.collection("pedidos").doc(d.closest(".pcard").dataset.id).delete().catch(()=>{})});
+$("#pdbody").addEventListener("click",e=>{
+  if(e.target.closest("[data-cnew]"))return cOpen("");
+  const ce=e.target.closest("[data-cedit]");if(ce)return cOpen(ce.dataset.cedit);
+  const cr=e.target.closest("[data-creg]");if(cr){const x=CDER[+cr.dataset.creg];if(x)cOpen("",{nome:x.nome,fone:dig(x.fone),end:x.end});return}
+  const cd=e.target.closest("[data-cdel]");if(cd&&FS){const c=CLIS.find(x=>x.id===cd.dataset.cdel);if(c&&confirm("Excluir o cliente "+c.nome+"?\nOs pedidos dele continuam no histórico."))FS.collection("clientes").doc(c.id).delete().catch(()=>{});return}
+  const d=e.target.closest("[data-del]");if(!d||!FS)return;if(!confirm("Excluir este pedido? Não dá para desfazer."))return;FS.collection("pedidos").doc(d.closest(".pcard").dataset.id).delete().catch(()=>{})});
 $("#pdcsv").addEventListener("click",()=>{const q=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const rows=[["Pedido","Data","Cliente","Telefone","Entrega","Endereço","Status","Total","Itens"],...PED.map(p=>{const c=p.cliente||{};return[p.num,fdt(p.ms),c.nome,c.fone,p.entrega,c.end,stOk(p.status),num_(p.total).toFixed(2).replace(".",","),(Array.isArray(p.itens)?p.itens:[]).map(i=>num_(i.qtd)+"x "+i.nome).join(" | ")]})];
   download("pedidos-fg.csv",new Blob(["﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv"}))});
