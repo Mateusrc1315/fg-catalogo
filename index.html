@@ -197,6 +197,36 @@ h1.big{font-size:26px;margin:6px 0 18px}
   .row .acts{justify-content:flex-start}
 }
 /* pedidos+ */
+.dvp{color:var(--warn);font-size:12px;font-weight:700}
+/* visual cliente v3 */
+.cliente{--bg:#f6f7fb;--line:#e8eaf3}
+.cliente body,body.cliente{background:#f6f7fb}
+.cliente .top{background:#fff;border-bottom:1px solid var(--line);color:var(--ink);padding:12px 16px;box-shadow:0 1px 8px rgba(20,30,80,.05)}
+.cliente .top .brand{color:var(--brand-d);font-weight:800;font-size:17px}
+.cliente .top .brand svg{color:var(--brand);--lbg:#fff}
+.cliente main{padding:12px 14px 0;max-width:1100px;margin:0 auto}
+.cliente .bar{margin-bottom:8px}
+.cliente #oq{width:100%;border:0;background:#fff;border-radius:14px;padding:13px 16px;box-shadow:0 1px 6px rgba(20,30,80,.07);font-size:15px}
+.cliente .ord .oc{position:sticky;top:57px;z-index:10;background:#f6f7fb;padding:8px 0;margin:0 -14px 6px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+.cliente .chip{border:0;background:#fff;border-radius:99px;padding:9px 16px;font-weight:600;color:var(--muted);box-shadow:0 1px 4px rgba(20,30,80,.07)}
+.cliente .chip.on,.cliente .chip[aria-pressed=true],.cliente .chip.sel{background:var(--brand);color:#fff}
+.cliente .ord h2.oh{border:0;padding:0;margin:18px 0 10px;font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.cliente .ogrid{gap:12px}
+.cliente .oitem{border:0;border-radius:18px;box-shadow:0 2px 12px rgba(20,30,80,.07);background:#fff}
+.cliente .oitem.on{box-shadow:0 0 0 2px var(--brand),0 4px 16px rgba(49,75,196,.18)}
+.cliente .oitem .oi{background:#fff;padding:14px 14px 4px}
+.cliente .oitem .ob{padding:6px 14px 14px;gap:8px}
+.cliente .oitem .on_{text-transform:none;font-weight:600;font-size:13.5px;color:var(--ink);min-height:2.6em}
+.cliente .oitem .op{font-size:17px;color:var(--brand-d)}
+.cliente .qty button{border-radius:99px;width:40px;height:40px;background:#f1f3fb;border:0}
+.cliente .qty button.p{background:var(--brand);color:#fff}
+.cliente .obar{margin:16px -14px 0;border:0;border-radius:22px 22px 0 0;padding:14px 16px;box-shadow:0 -6px 24px rgba(20,30,80,.14)}
+.cliente .obar .sum b{font-size:20px}
+.cliente .obar .send{border-radius:16px;padding:14px 22px;font-size:16px;background:var(--brand);box-shadow:0 4px 14px rgba(49,75,196,.35)}
+.cliente .oitem .oi img{mix-blend-mode:normal}
+.lgpd{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.35}
+.cliente .mbox{border-radius:22px}
+
 .fields select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font-weight:400;color:var(--ink)}
 .fields label[hidden]{display:none}
 .stk{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
@@ -434,6 +464,7 @@ h1.big{font-size:22px;margin:2px 0 12px}
     <label id="oendw" hidden>Endereço de entrega<input id="oend" autocomplete="street-address"></label>
     <label>Observações (opcional)<input id="oobs"></label>
   </div>
+  <p class="lgpd">Seus dados (nome, WhatsApp e endereço) são usados só para separar, entregar e falar sobre este pedido com a FG Comércio. Para pedir a exclusão, fale com a gente pelo WhatsApp.</p>
   <div class="note-bar" id="omsg" style="margin-top:8px"></div>
   <div class="btns" style="margin-top:8px"><button class="send btn pri" id="ogo" style="background:var(--wa);border-color:var(--wa)">Enviar pedido pelo WhatsApp</button><button class="btn" id="ono">Voltar</button></div>
 </div></div>
@@ -690,7 +721,7 @@ function renderOrder(){
   const match=p=>OC==="__promo"?p.destaque==="promo":OC==="__novo"?p.destaque==="novo":(!OC||p.categoria===OC);
   cs.forEach(c=>{const it=act.filter(p=>p.categoria===c&&match(p)&&(!q||normStr(p.nome).includes(q)));if(!it.length)return;
     h+=`<h2 class="oh">${esc(c)}</h2><div class="ogrid">`+it.map(p=>{const pr=fmtPreco(p.preco),n=CART[p.id]||0,fa=!!p.falta;
-      return `<div class="oitem ${n?"on":""} ${fa?"falta":""}" data-id="${p.id}"><div class="oi">${p.foto?`<img src="${p.foto}" alt="">`:"<i>sem foto</i>"}${fa?'<b class="bd f">Em falta</b>':p.destaque?`<b class="bd">${p.destaque==="promo"?"Promoção":"Novo"}</b>`:""}</div><div class="ob"><div class="on_">${esc(p.nome)}</div><div class="op ${pr.txt?"t":""}">${esc(pr.t)}</div><div class="qty"><button data-q="-1" aria-label="menos" ${fa?"disabled":""}>−</button><b>${n}</b><button class="p" data-q="1" aria-label="mais" ${fa?"disabled":""}>+</button></div></div></div>`}).join("")+`</div>`});
+      return `<div class="oitem ${n?"on":""} ${fa?"falta":""}" data-id="${p.id}"><div class="oi">${p.foto?`<img src="${p.foto}" alt="" loading="lazy" decoding="async">`:"<i>sem foto</i>"}${fa?'<b class="bd f">Em falta</b>':p.destaque?`<b class="bd">${p.destaque==="promo"?"Promoção":"Novo"}</b>`:""}</div><div class="ob"><div class="on_">${esc(p.nome)}</div><div class="op ${pr.txt?"t":""}">${esc(pr.t)}</div><div class="qty"><button data-q="-1" aria-label="menos" ${fa?"disabled":""}>−</button><b>${n}</b><button class="p" data-q="1" aria-label="mais" ${fa?"disabled":""}>+</button></div></div></div>`}).join("")+`</div>`});
   $("#olist").innerHTML=h||`<div class="empty">${act.length?"Nenhum produto encontrado.":"Carregando catálogo…"}</div>`;updateBar()}
 const normStr=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function orderLines(){const act=inCat();let tot=0,items=0,cons=[];const lines=[],arr=[];
@@ -721,6 +752,8 @@ $("#ono").addEventListener("click",()=>$("#omodal").hidden=true);
 let sending=false;
 $("#ogo").addEventListener("click",async()=>{if(sending)return;const o=orderLines();if(!o.items)return;
   const min=numPreco(S.settings.minimo)||0,nome=$("#onome").value.trim(),fone=$("#ofone").value.replace(/\D/g,""),ent=$("#oent").value,end=$("#oend").value.trim(),obs=$("#oobs").value.trim();
+  if(o.arr.length>60)return omsg("Muitos produtos diferentes no mesmo pedido (máx. 60). Divida em dois pedidos.");
+  if(o.arr.some(i=>i.qtd>999))return omsg("Quantidade muito alta em um item.");
   if(min&&o.tot<min)return omsg(`Pedido mínimo: ${brl(min)}. Faltam ${brl(min-o.tot)}.`);
   if(nome.length<2)return omsg("Informe seu nome.");
   if(fone.length<10)return omsg("Informe seu WhatsApp com DDD.");
@@ -771,7 +804,7 @@ async function cloudSync(){
     if(!prods.length){
       if(S.produtos.length&&confirm("A nuvem ainda está vazia. Enviar os "+S.produtos.length+" produtos deste aparelho para a nuvem?")){CL.synced={};CL.cfg="";await cloudPush(true)}else cst("☁ Nuvem vazia");return}
     const cp=prods.map(({ord,...p})=>p);
-    if(!sameList(cp,S.produtos)&&!confirm("Os dados da nuvem são diferentes dos deste aparelho.\n\nOK = usar os da NUVEM\nCancelar = enviar os DESTE aparelho para a nuvem")){CL.synced={};CL.cfg="";await cloudPush(true);return}
+    if(!sameList(cp,S.produtos)&&S.produtos.length){try{const bk=new Blob([JSON.stringify({v:1,settings:S.settings,produtos:S.produtos})],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(bk);a.download="Backup_antes_de_sincronizar_"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){}alert("Os dados deste aparelho eram diferentes dos da nuvem.\n\nFoi usada a versão da NUVEM e uma cópia dos dados deste aparelho foi baixada (Backup_antes_de_sincronizar).")}
     adopt(cfg,prods);S.stamp=Date.now();try{await kvSet("state",S)}catch(e){}cst("☁ Sincronizado ✓")
   }catch(e){console.warn(e);cst("☁ Sem conexão com a nuvem")}}
 function cloudSched(){if(!CL.user||!FS)return;clearTimeout(CL.t);CL.t=setTimeout(()=>cloudPush(false),1500)}
@@ -814,9 +847,13 @@ const dig=f=>String(f||"").replace(/\D/g,"");
 const waTo=(f,txt)=>{let d=dig(f);if(d.length<=11)d="55"+d;return"https://wa.me/"+d+(txt?"?text="+encodeURIComponent(txt):"")};
 const fdt=ms=>new Date(ms).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
 function pedBadge(){const n=PED.filter(p=>stOk(p.status)==="novo").length,b=$("#pbadge");if(b){b.hidden=!n;b.textContent=n}document.title=(n?"("+n+") ":"")+"Catálogo FG Comércio"}
-function pedStart(){if(pedUnsub||!FS)return;
+let pedFirst=true,AC=null;
+function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();[0,.22].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i?1100:820;g.gain.setValueAtTime(.0001,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,AC.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
+document.addEventListener("click",()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}},{once:true});
+function pedStart(){if(pedUnsub||!FS)return;pedFirst=true;
   pedUnsub=FS.collection("pedidos").orderBy("criado","desc").limit(300).onSnapshot(s=>{
     PED=s.docs.map(d=>{const x=d.data(),c=x.criado;return{...x,id:d.id,ms:c&&c.toMillis?c.toMillis():Date.now()}});
+    if(pedFirst)pedFirst=false;else if(s.docChanges().some(c=>c.type==="added"&&!c.doc.metadata.hasPendingWrites))beep();
     pedBadge();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
   clisUnsub=FS.collection("clientes").onSnapshot(s=>{CLIS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("clientes",e))}
 function pedStop(){if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
@@ -829,7 +866,7 @@ function renderPed(){
     h=list.map(p=>{const c=p.cliente||{},its=Array.isArray(p.itens)?p.itens:[],s=stOk(p.status);
       return`<div class="pcard st-${s}" data-id="${esc(p.id)}"><div class="ph"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span><b>${esc(brl(num_(p.total)))}</b></div>
 <div class="pc"><b>${esc(c.nome)}</b> · <a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a> · ${esc(p.entrega)}${c.end?" — "+esc(c.end):""}</div>
-<ul>${its.map(i=>`<li>${esc(num_(i.qtd))}x ${esc(i.nome)} <i>${i.preco!=null?esc(brl(num_(i.preco)*num_(i.qtd))):"a consultar"}</i></li>`).join("")}</ul>${p.obs?`<div class="po">Obs: ${esc(p.obs)}</div>`:""}
+<ul>${its.map(i=>{const cp=S.produtos.find(x=>x.id===i.id),v=cp?numPreco(cp.preco):null,dv=i.preco!=null&&v!==null&&Math.abs(v-num_(i.preco))>0.005;return`<li>${esc(num_(i.qtd))}x ${esc(i.nome)} <i>${i.preco!=null?esc(brl(num_(i.preco)*num_(i.qtd))):"a consultar"}</i>${dv?` <b class="dvp" title="Preço do pedido diferente do cadastro atual">⚠ cadastro hoje: ${esc(brl(v))}</b>`:""}</li>`}).join("")}</ul>${p.obs?`<div class="po">Obs: ${esc(p.obs)}</div>`:""}
 <div class="pa"><select data-st>${ST.slice(0,4).map(d=>`<option value="${d[0]}" ${d[0]===s?"selected":""}>${d[1].replace(/s$/,"")}</option>`).join("")}</select><a class="btn" href="${esc(waTo(c.fone,"Olá "+String(c.nome||"")+"! Sobre o pedido "+String(p.num||"")+": "))}" target="_blank" rel="noopener">Responder no WhatsApp</a><button class="ic del" data-del title="Excluir">🗑</button></div></div>`}).join("")||`<div class="empty">Nenhum pedido aqui.</div>`}
   else if(PD.v==="cli"){const stat={};live.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);const x=stat[k]||(stat[k]={nome:c.nome,fone:c.fone,end:c.end,n:0,tot:0,last:0});x.n++;x.tot+=num_(p.total);if(p.ms>x.last){x.last=p.ms;x.nome=c.nome;x.end=c.end}});
     const regKeys=new Set(CLIS.map(c=>dig(c.fone)));
