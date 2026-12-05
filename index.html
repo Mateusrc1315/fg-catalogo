@@ -546,15 +546,15 @@ h1.big{font-size:22px;margin:2px 0 12px}
   <div class="note-bar" id="omsg" style="margin-top:8px"></div>
   <div class="btns" style="margin-top:8px"><button class="send btn pri" id="ogo" style="background:var(--wa);border-color:var(--wa)">Enviar pedido pelo WhatsApp</button><button class="btn" id="ono">Voltar</button></div>
 </div></div>
-<div class="modal" id="pmodal" hidden><div class="mbox">
+<div class="modal" id="rmodal" hidden><div class="mbox">
   <h2>Registrar pagamento</h2>
-  <div class="osum" id="psum"></div>
+  <div class="osum" id="rsum"></div>
   <div class="fields">
-    <label>Valor recebido (R$)<input id="pval" inputmode="decimal"></label>
-    <label>Forma<select id="pforma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Outro</option></select></label>
+    <label>Valor recebido (R$)<input id="rval" inputmode="decimal"></label>
+    <label>Forma<select id="rforma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Outro</option></select></label>
   </div>
-  <div class="note-bar" id="pmsg" style="margin-top:8px"></div>
-  <div class="btns" style="margin-top:8px"><button class="btn pri" id="pok">Salvar</button><button class="btn" id="pno">Cancelar</button></div>
+  <div class="note-bar" id="rmsg" style="margin-top:8px"></div>
+  <div class="btns" style="margin-top:8px"><button class="btn pri" id="rok">Salvar</button><button class="btn" id="rno">Cancelar</button></div>
 </div></div>
 <div class="modal" id="cmodal" hidden><div class="mbox">
   <h2 id="ctitle">Novo cliente</h2>
@@ -962,15 +962,15 @@ const pedById=id=>PED.find(p=>p.id===id);
 const upPed=(id,d)=>FS&&FS.collection("pedidos").doc(id).update(d).catch(()=>{$("#saved").textContent="Sem permissão"});
 $("#rst").addEventListener("click",e=>{const b=e.target.closest("[data-rf]");if(b){RC.f=b.dataset.rf;renderRec()}});
 $("#rbody").addEventListener("click",e=>{const r=e.target.closest(".rcrow");if(!r||!FS)return;const p=pedById(r.dataset.id);if(!p)return;
-  if(e.target.closest("[data-rcv]")){PMID=p.id;$("#psum").innerHTML=`<div><span>${esc(p.num)} · ${esc((p.cliente||{}).nome)}</span><b>Falta ${esc(brl(owed(p)))}</b></div>`;$("#pval").value=String(owed(p)).replace(".",",");$("#pmsg").textContent="";$("#pmodal").hidden=false;$("#pval").select();return}
+  if(e.target.closest("[data-rcv]")){PMID=p.id;$("#rsum").innerHTML=`<div><span>${esc(p.num)} · ${esc((p.cliente||{}).nome)}</span><b>Falta ${esc(brl(owed(p)))}</b></div>`;$("#rval").value=String(owed(p)).replace(".",",");$("#rmsg").textContent="";$("#rmodal").hidden=false;$("#rval").select();return}
   if(e.target.closest("[data-quit]")){const o=owed(p);if(o>0&&confirm("Marcar "+p.num+" como pago ("+brl(o)+")?"))upPed(p.id,{pago:num_(p.total),pagos:[...(Array.isArray(p.pagos)?p.pagos:[]),{v:o,ms:Date.now(),f:"Quitado"}]});return}
   if(e.target.closest("[data-und]")){const pg=Array.isArray(p.pagos)?p.pagos.slice():[];if(!pg.length)return;const l=pg.pop();if(confirm("Desfazer o último pagamento ("+brl(num_(l.v))+")?"))upPed(p.id,{pago:Math.max(0,Math.round((num_(p.pago)-num_(l.v))*100)/100),pagos:pg});return}
   const z=e.target.closest("[data-pz]");if(z){upPed(p.id,{venc:ymd(p.ms+(+z.dataset.pz)*864e5)})}});
 $("#rbody").addEventListener("change",e=>{const i=e.target.closest("[data-venc]");if(!i)return;const r=i.closest(".rcrow");upPed(r.dataset.id,{venc:i.value||""})});
-$("#pno").addEventListener("click",()=>$("#pmodal").hidden=true);
-$("#pok").addEventListener("click",()=>{const p=pedById(PMID);if(!p)return;const v=Math.round(parseFloat(String($("#pval").value).replace(/\./g,"").replace(",","."))*100)/100;
-  if(!(v>0))return $("#pmsg").textContent="Informe um valor válido.";const o=owed(p);if(v>o+0.004)return $("#pmsg").textContent="O valor é maior do que falta ("+brl(o)+").";
-  upPed(p.id,{pago:Math.round((num_(p.pago)+v)*100)/100,pagos:[...(Array.isArray(p.pagos)?p.pagos:[]),{v,ms:Date.now(),f:$("#pforma").value}]});$("#pmodal").hidden=true});
+$("#rno").addEventListener("click",()=>$("#rmodal").hidden=true);
+$("#rok").addEventListener("click",()=>{const p=pedById(PMID);if(!p)return;const v=Math.round(parseFloat(String($("#rval").value).replace(/\./g,"").replace(",","."))*100)/100;
+  if(!(v>0))return $("#rmsg").textContent="Informe um valor válido.";const o=owed(p);if(v>o+0.004)return $("#rmsg").textContent="O valor é maior do que falta ("+brl(o)+").";
+  upPed(p.id,{pago:Math.round((num_(p.pago)+v)*100)/100,pagos:[...(Array.isArray(p.pagos)?p.pagos:[]),{v,ms:Date.now(),f:$("#rforma").value}]});$("#rmodal").hidden=true});
 const num_=v=>{v=Number(v);return isFinite(v)?v:0};
 const dig=f=>String(f||"").replace(/\D/g,"");
 const waTo=(f,txt)=>{let d=dig(f);if(d.length<=11)d="55"+d;return"https://wa.me/"+d+(txt?"?text="+encodeURIComponent(txt):"")};
