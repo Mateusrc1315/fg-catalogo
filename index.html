@@ -260,6 +260,7 @@ h1.big{font-size:26px;margin:6px 0 18px}
 
 /* ===== layout admin v4: menu lateral ===== */
 .menubtn,#scrim{display:none}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.chk input{width:20px;height:20px}
 body:not(.cliente){padding-left:236px;background:#f6f7fb}
 body:not(.cliente) .top{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:40;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:4px;background:#fff;border:0;border-right:1px solid var(--line);color:var(--ink);padding:18px 12px;overflow:auto}
 body:not(.cliente) .top .brand{color:var(--brand-d);font-weight:800;margin:0 6px 18px}
@@ -452,6 +453,15 @@ h1.big{font-size:22px;margin:2px 0 12px}
 
   <!-- CONFIG -->
   <section class="tab" id="t-cfg">
+    <div class="panel" id="notifPanel">
+      <h2>Avisos de pedido novo <small style="font-weight:400;color:var(--muted)">(só neste aparelho)</small></h2>
+      <label class="chk"><input type="checkbox" id="n_not"> Notificação na tela do celular</label>
+      <label class="chk"><input type="checkbox" id="n_som"> Tocar som</label>
+      <label class="chk"><input type="checkbox" id="n_vib"> Vibrar</label>
+      <div class="btns" style="margin-top:8px"><button class="btn" id="n_test">Testar aviso</button></div>
+      <p class="hint" id="n_msg"></p>
+      <p class="hint">Os avisos funcionam com o painel aberto (inclusive em segundo plano ou instalado como app). Com o navegador totalmente fechado, o celular não recebe aviso.</p>
+    </div>
     <div class="panel">
       <h2>Dados da empresa</h2>
       <div class="fields">
@@ -908,11 +918,27 @@ const fdt=ms=>new Date(ms).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"
 function pedBadge(){const n=PED.filter(p=>stOk(p.status)==="novo").length,b=$("#pbadge");if(b){b.hidden=!n;b.textContent=n}document.title=(n?"("+n+") ":"")+"Catálogo FG Comércio"}
 let pedFirst=true,AC=null;
 function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();[0,.22].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i?1100:820;g.gain.setValueAtTime(.0001,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,AC.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
+const NP=(()=>{try{return{not:1,som:1,vib:1,...JSON.parse(localStorage.getItem("fg_notif")||"{}")}}catch(e){return{not:1,som:1,vib:1}}})();
+const npSave=()=>{try{localStorage.setItem("fg_notif",JSON.stringify(NP))}catch(e){}};
+async function notifyNew(n,txt){
+  if(NP.som)beep();
+  if(NP.vib&&navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}
+  if(NP.not&&"Notification" in window&&Notification.permission==="granted"){
+    const o={body:txt,icon:"/icon-192.png",tag:"fg-pedido",renotify:true,vibrate:NP.vib?[200,100,200]:[],silent:!NP.som&&!NP.vib};
+    const ttl=n>1?n+" pedidos novos":"Pedido novo!";
+    try{const r=await navigator.serviceWorker.getRegistration();if(r&&r.showNotification)return r.showNotification(ttl,o);new Notification(ttl,o)}catch(e){try{new Notification(ttl,o)}catch(_){}}}}
+function npUi(){const m=$("#n_msg");if(!m)return;$("#n_not").checked=!!NP.not;$("#n_som").checked=!!NP.som;$("#n_vib").checked=!!NP.vib;
+  m.textContent=!("Notification" in window)?"Este navegador não permite notificações.":Notification.permission==="denied"?"Notificações bloqueadas no navegador. Libere nas configurações do site (cadeado ao lado do endereço).":Notification.permission==="granted"?"Notificações liberadas ✓":"Toque em Testar aviso para liberar as notificações."}
+document.addEventListener("change",async e=>{const id=e.target.id;if(!/^n_(not|som|vib)$/.test(id))return;NP[id.slice(2)]=e.target.checked;npSave();
+  if(id==="n_not"&&e.target.checked&&"Notification" in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(_){}}npUi()});
+document.addEventListener("click",async e=>{if(e.target.id!=="n_test")return;
+  if("Notification" in window&&Notification.permission==="default"&&NP.not){try{await Notification.requestPermission()}catch(_){}}
+  notifyNew(1,"Este é um teste de aviso.");npUi()});
 document.addEventListener("click",()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}},{once:true});
 function pedStart(){if(pedUnsub||!FS)return;pedFirst=true;
   pedUnsub=FS.collection("pedidos").orderBy("criado","desc").limit(300).onSnapshot(s=>{
     PED=s.docs.map(d=>{const x=d.data(),c=x.criado;return{...x,id:d.id,ms:c&&c.toMillis?c.toMillis():Date.now()}});
-    if(pedFirst)pedFirst=false;else if(s.docChanges().some(c=>c.type==="added"&&!c.doc.metadata.hasPendingWrites))beep();
+    if(pedFirst)pedFirst=false;else{const ad=s.docChanges().filter(c=>c.type==="added"&&!c.doc.metadata.hasPendingWrites);if(ad.length){const x=ad[0].doc.data(),c=x.cliente||{};notifyNew(ad.length,(x.num||"")+" · "+(c.nome||"")+" · R$ "+(Number(x.total)||0).toFixed(2).replace(".",","))}}
     pedBadge();renderDash();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
   clisUnsub=FS.collection("clientes").onSnapshot(s=>{CLIS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("clientes",e))}
 function pedStop(){if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
@@ -991,7 +1017,7 @@ $("#fCsv").addEventListener("change",async e=>{const f=e.target.files[0];e.targe
 let CT="ini";
 function markNav(){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===CT&&(CT!=="pdd"||(b.dataset.v==="cli")===(PD.v==="cli"))))}
 function setTab(t,v){CT=t;if(t==="pdd"&&v)PD.v=v;markNav();document.body.classList.remove("menu");
-  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg")renderCfg();if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();scrollTo(0,0)}
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg"){renderCfg();npUi()}if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();scrollTo(0,0)}
 $(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab,b.dataset.v||(b.dataset.tab==="pdd"?"ped":undefined))});
 $("#menuBtn").addEventListener("click",()=>document.body.classList.toggle("menu"));$("#scrim").addEventListener("click",()=>document.body.classList.remove("menu"));
 
