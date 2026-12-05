@@ -258,6 +258,8 @@ h1.big{font-size:26px;margin:6px 0 18px}
 .ptab th,.ptab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px}.ptab th{background:#eef1fb;color:var(--brand-d);font-size:12px;text-transform:uppercase}
 .tb{display:block;height:8px;border-radius:4px;background:var(--accent);margin-top:3px}
 
+.gfor{position:relative;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border-radius:12px;margin-bottom:6px;overflow:hidden;box-shadow:0 1px 6px rgba(20,30,80,.06)}.gfor i{position:absolute;left:0;top:0;bottom:0;background:#e3e9ff;z-index:0}.gfor span,.gfor b{position:relative;z-index:1}
+#gmes{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
 /* a receber */
 .rcg{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:14px;margin-bottom:14px}
 .rgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.rgh .sp,.rch .sp,.rca .sp{flex:1}.rgh>b:first-child{font-size:16px}
@@ -367,6 +369,7 @@ h1.big{font-size:22px;margin:2px 0 12px}
     <button role="tab" data-tab="cat" aria-selected="false">📄 Catálogo</button>
     <button role="tab" data-tab="ped" aria-selected="false">🛒 Montar pedido</button>
     <button role="tab" data-tab="pdd" aria-selected="false">🧾 Pedidos recebidos<span class="pbadge" id="pbadge" hidden></span></button>
+    <button role="tab" data-tab="gas" aria-selected="false">🧮 Compras e gastos</button>
     <button role="tab" data-tab="rec" aria-selected="false">💰 A receber<span class="pbadge" id="rbadge" hidden></span></button>
     <button role="tab" data-tab="pdd" data-v="cli" aria-selected="false">👥 Clientes</button>
     <span class="advl">Avançado</span>
@@ -455,6 +458,22 @@ h1.big{font-size:22px;margin:2px 0 12px}
     <div class="kpis" id="rkpi"></div>
     <div class="bar chips" id="rst"></div>
     <div id="rbody"></div>
+  </section>
+
+  <!-- COMPRAS -->
+  <section class="tab" id="t-gas">
+    <div class="kpis" id="gkpi"></div>
+    <div class="bar"><select id="gmes"></select><span style="flex:1"></span>
+      <button class="btn pri" id="gnew">+ Novo gasto</button>
+      <button class="btn" id="gxml">Importar NF-e (.xml)…</button>
+      <button class="btn" id="gcsvin">Importar planilha (.csv)…</button>
+      <button class="btn" id="gexp">Exportar (.csv)</button>
+      <input type="file" id="fGxml" accept=".xml,text/xml,application/xml" multiple hidden>
+      <input type="file" id="fGcsv" accept=".csv,.txt,text/csv" hidden>
+    </div>
+    <div id="gtop"></div>
+    <div id="gbody"></div>
+    <p class="hint">Planilha .csv com as colunas: data; fornecedor; descrição; categoria; valor; documento. Notas em PDF ou foto podem ser anexadas a cada gasto (PDF até 650 KB; fotos são reduzidas automaticamente).</p>
   </section>
 
   <!-- CATÁLOGO -->
@@ -555,6 +574,21 @@ h1.big{font-size:22px;margin:2px 0 12px}
   </div>
   <div class="note-bar" id="rmsg" style="margin-top:8px"></div>
   <div class="btns" style="margin-top:8px"><button class="btn pri" id="rok">Salvar</button><button class="btn" id="rno">Cancelar</button></div>
+</div></div>
+<div class="modal" id="gmodal" hidden><div class="mbox">
+  <h2 id="gtitle">Novo gasto</h2>
+  <div class="fields">
+    <label>Data<input type="date" id="gdata"></label>
+    <label>Fornecedor<input id="gforn"></label>
+    <label>Descrição<input id="gdesc" placeholder="ex.: 10 cx Trident"></label>
+    <label>Categoria<select id="gcat"><option>Mercadoria</option><option>Frete</option><option>Embalagem</option><option>Outros</option></select></label>
+    <label>Valor (R$)<input id="gval" inputmode="decimal"></label>
+    <label>Nº do documento (NF / recibo)<input id="gdoc"></label>
+    <label>Anexar nota (PDF ou foto)<input type="file" id="gfile" accept="image/*,application/pdf"></label>
+  </div>
+  <div class="hint" id="gfinfo"></div>
+  <div class="note-bar" id="gmsg" style="margin-top:8px"></div>
+  <div class="btns" style="margin-top:8px"><button class="btn pri" id="gok">Salvar</button><button class="btn" id="gno">Cancelar</button></div>
 </div></div>
 <div class="modal" id="cmodal" hidden><div class="mbox">
   <h2 id="ctitle">Novo cliente</h2>
@@ -937,6 +971,71 @@ const ST=[["novo","Novos"],["separando","Separando"],["entregue","Entregues"],["
 const NX={novo:["separando","Separar →"],separando:["entregue","Entregue ✓"]};
 const stOk=s=>["novo","separando","entregue","cancelado"].includes(s)?s:"novo";
 
+/* ---- compras e gastos ---- */
+let GAS=[],gasUnsub=null,GE="",GFILE=null,GM="";
+const parseBR=v=>{let s=String(v??"").replace(/R\$|\s/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isFinite(n)?n:NaN};
+const okYmd=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")&&!isNaN(new Date(v+"T12:00:00"));
+const dBR=v=>{v=String(v||"").trim();let m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:""};
+const mesNome=k=>{const[y,m]=k.split("-");return["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+m-1]+"/"+y};
+const GCATS=["Mercadoria","Frete","Embalagem","Outros"];
+function renderGas(){const cur=ymd(Date.now()).slice(0,7);
+  const ms=[...new Set([cur,...GAS.map(g=>String(g.data||"").slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x))])].sort().reverse();
+  if(!GM||(GM!=="todos"&&!ms.includes(GM)))GM=cur;
+  $("#gmes").innerHTML=`<option value="todos">Todos os meses</option>`+ms.map(m=>`<option value="${m}" ${m===GM?"selected":""}>${mesNome(m)}</option>`).join("");$("#gmes").value=GM;
+  const sel=GAS.filter(g=>GM==="todos"||String(g.data||"").startsWith(GM)).sort((a,b)=>String(b.data).localeCompare(String(a.data))||num_(b.criado)-num_(a.criado));
+  const tot=sel.reduce((a,g)=>a+num_(g.valor),0),pk=(()=>{const[y,m]=cur.split("-");const d=new Date(+y,+m-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
+  const sumM=k=>GAS.filter(g=>String(g.data||"").startsWith(k)).reduce((a,g)=>a+num_(g.valor),0);
+  const base=GM==="todos"?null:GM,ven=PED.filter(p=>stOk(p.status)!=="cancelado"&&(!base||ymd(p.ms).startsWith(base))).reduce((a,p)=>a+num_(p.total),0);
+  $("#gkpi").innerHTML=`<div class="stat"><b>${esc(brl(tot))}</b><span>gastos ${GM==="todos"?"(total)":"em "+esc(mesNome(GM))}</span></div><div class="stat"><b>${esc(brl(sumM(pk)))}</b><span>gastos no mês anterior</span></div><div class="stat"><b>${esc(brl(ven))}</b><span>vendas no período (pedidos)</span></div><div class="stat ${ven-tot<0?"alert":""}"><b>${esc(brl(ven-tot))}</b><span>vendas − compras (aproximado)</span></div>`;
+  const by={};sel.forEach(g=>{const k=String(g.fornecedor||"—");by[k]=(by[k]||0)+num_(g.valor)});const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top.length?top[0][1]:1;
+  $("#gtop").innerHTML=top.length?`<h3 class="sec">Por fornecedor</h3>`+top.map(([n,v])=>`<div class="gfor"><span>${esc(n)}</span><i style="width:${Math.max(4,Math.round(v/mx*100))}%"></i><b>${esc(brl(v))}</b></div>`).join(""):"";
+  $("#gbody").innerHTML=`<h3 class="sec">Lançamentos</h3>`+(sel.length?`<table class="ptab"><tr><th>Data</th><th>Fornecedor</th><th>Descrição</th><th>Categoria</th><th>Documento</th><th>Valor</th><th></th></tr>${sel.map(g=>`<tr data-id="${esc(g.id)}"><td>${esc(fdv(g.data)||g.data||"")}</td><td>${esc(g.fornecedor)}</td><td>${esc(g.descricao)}${Array.isArray(g.itens)&&g.itens.length?` <small>(${g.itens.length} itens)</small>`:""}</td><td>${esc(g.categoria)}</td><td>${esc(g.doc)}</td><td><b>${esc(brl(num_(g.valor)))}</b></td><td style="white-space:nowrap">${g.anexo?`<button class="ic" data-gver title="Ver nota anexada">📎</button> `:""}<button class="ic" data-gedit title="Editar">✎</button> <button class="ic del" data-gdel title="Excluir">🗑</button></td></tr>`).join("")}</table>`:`<div class="empty">Nenhum gasto neste período. Use “+ Novo gasto” ou importe as notas.</div>`)}
+function gasOpen(id){GE=id||"";GFILE=null;const g=id?GAS.find(x=>x.id===id):{};$("#gtitle").textContent=id?"Editar gasto":"Novo gasto";
+  $("#gdata").value=g.data||ymd(Date.now());$("#gforn").value=g.fornecedor||"";$("#gdesc").value=g.descricao||"";$("#gcat").value=GCATS.includes(g.categoria)?g.categoria:"Mercadoria";$("#gval").value=g.valor!=null&&id?String(g.valor).replace(".",","):"";$("#gdoc").value=g.doc||"";$("#gfile").value="";
+  $("#gfinfo").textContent=g.anexo?"Já existe uma nota anexada. Escolha outro arquivo para substituir.":"";$("#gmsg").textContent="";$("#gmodal").hidden=false;$("#gforn").focus()}
+const gFileRead=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=()=>rej();r.onload=()=>res(r.result);r.readAsDataURL(f)});
+async function gFilePrep(f){if(f.type==="application/pdf"){if(f.size>650000)throw new Error("PDF maior que 650 KB. Reduza o arquivo ou anexe uma foto.");return{tipo:"application/pdf",nome:f.name.slice(0,80),dados:await gFileRead(f)}}
+  if(!f.type.startsWith("image/"))throw new Error("Use PDF ou imagem.");
+  const url=await gFileRead(f),img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Imagem inválida."));i.src=url});
+  const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  let q=.7,d=c.toDataURL("image/jpeg",q);while(d.length>850000&&q>.3){q-=.1;d=c.toDataURL("image/jpeg",q)}if(d.length>900000)throw new Error("Imagem muito pesada.");return{tipo:"image/jpeg",nome:f.name.slice(0,80),dados:d}}
+$("#gfile").addEventListener("change",async e=>{const f=e.target.files[0];GFILE=null;if(!f)return;$("#gmsg").textContent="Preparando arquivo…";try{GFILE=await gFilePrep(f);$("#gmsg").textContent="Arquivo pronto ✓"}catch(x){e.target.value="";$("#gmsg").textContent=x.message||"Não foi possível ler o arquivo."}});
+$("#gno").addEventListener("click",()=>$("#gmodal").hidden=true);
+$("#gnew").addEventListener("click",()=>gasOpen(""));
+$("#gok").addEventListener("click",async()=>{if(!FS||!CL.user)return;const data=$("#gdata").value,forn=$("#gforn").value.trim(),desc=$("#gdesc").value.trim(),val=Math.round(parseBR($("#gval").value)*100)/100;
+  if(!okYmd(data))return $("#gmsg").textContent="Informe a data.";if(forn.length<2)return $("#gmsg").textContent="Informe o fornecedor.";if(!(val>0&&val<1e7))return $("#gmsg").textContent="Informe um valor válido.";
+  const old=GE?GAS.find(x=>x.id===GE):null,d={data,fornecedor:forn.slice(0,100),descricao:desc.slice(0,200),categoria:$("#gcat").value,valor:val,doc:$("#gdoc").value.trim().slice(0,60),anexo:!!(GFILE||(old&&old.anexo))};
+  try{let id=GE;if(id)await FS.collection("gastos").doc(id).update(d);else{const r=await FS.collection("gastos").add({...d,origem:"manual",criado:Date.now()});id=r.id}
+    if(GFILE)await FS.collection("anexos").doc(id).set(GFILE);$("#gmodal").hidden=true}catch(e){$("#gmsg").textContent="Não salvou (sem permissão, sem conexão ou arquivo grande demais)."}});
+$("#gmes").addEventListener("change",e=>{GM=e.target.value;renderGas()});
+$("#gbody").addEventListener("click",async e=>{const tr=e.target.closest("tr[data-id]");if(!tr||!FS)return;const id=tr.dataset.id;
+  if(e.target.closest("[data-gedit]"))return gasOpen(id);
+  if(e.target.closest("[data-gdel]")){const g=GAS.find(x=>x.id===id);if(g&&confirm("Excluir o gasto de "+brl(num_(g.valor))+" ("+g.fornecedor+")?"))try{await FS.collection("gastos").doc(id).delete();if(g.anexo)await FS.collection("anexos").doc(id).delete()}catch(_){}return}
+  if(e.target.closest("[data-gver]")){const w=window.open("","_blank");try{const s=await FS.collection("anexos").doc(id).get(),a=s.data();if(!a||!/^data:(image\/jpeg|application\/pdf);base64,/.test(a.dados||""))throw 0;
+    const bin=atob(a.dados.split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:a.tipo}));if(w)w.location.href=url;else location.href=url}catch(_){if(w)w.close();alert("Não foi possível abrir a nota.")}}});
+/* NF-e XML */
+$("#gxml").addEventListener("click",()=>$("#fGxml").click());
+$("#fGxml").addEventListener("change",async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length||!FS||!CL.user)return;let ok=0,dup=0,bad=0;
+  for(const f of fs){try{if(f.size>3e6)throw 0;const x=new DOMParser().parseFromString(await f.text(),"application/xml");if(x.getElementsByTagName("parsererror").length)throw 0;
+    const g=(el,n)=>el?el.getElementsByTagNameNS("*",n)[0]:null,tx=(el,n)=>{const q=g(el,n);return q?q.textContent.trim():""};
+    const inf=g(x,"infNFe");if(!inf)throw 0;const chave=(inf.getAttribute("Id")||"").replace(/^NFe/,""),nNF=tx(g(x,"ide"),"nNF"),data=dBR(tx(g(x,"ide"),"dhEmi")||tx(g(x,"ide"),"dEmi")),forn=tx(g(x,"emit"),"xNome"),val=parseFloat(tx(g(x,"ICMSTot"),"vNF"));
+    if(!forn||!(val>0)||!okYmd(data))throw 0;if(chave&&GAS.some(z=>z.chave===chave)){dup++;continue}
+    const itens=[...x.getElementsByTagNameNS("*","det")].slice(0,200).map(d=>{const p=g(d,"prod");return{nome:tx(p,"xProd").slice(0,120),qtd:parseFloat(tx(p,"qCom"))||0,valor:parseFloat(tx(p,"vProd"))||0}});
+    await FS.collection("gastos").add({data,fornecedor:forn.slice(0,100),descricao:("NF-e "+nNF).slice(0,200),categoria:"Mercadoria",valor:Math.round(val*100)/100,doc:("NF-e "+nNF).slice(0,60),chave:chave.slice(0,60),itens,anexo:false,origem:"xml",criado:Date.now()});ok++}catch(_){bad++}}
+  alert(ok+" nota(s) importada(s)"+(dup?", "+dup+" já existia(m)":"")+(bad?", "+bad+" arquivo(s) inválido(s)":"")+".")});
+/* CSV */
+$("#gcsvin").addEventListener("click",()=>$("#fGcsv").click());
+$("#fGcsv").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f||!FS||!CL.user)return;
+  try{const rows=parseCsv(await f.text());if(rows.length<2)throw 0;const h=rows[0].map(normStr),ix=n=>h.findIndex(c=>c.includes(n));
+    const iD=ix("data"),iF=ix("fornec"),iX=ix("descri"),iC=ix("categ"),iV=ix("valor"),iN=ix("doc");if(iD<0||iF<0||iV<0)throw 0;let ok=0,bad=0;
+    for(const r of rows.slice(1)){const data=dBR(r[iD]),val=Math.round(parseBR(r[iV])*100)/100,forn=String(r[iF]||"").trim();if(!okYmd(data)||!(val>0)||forn.length<2){bad++;continue}
+      const cat=GCATS.find(c=>normStr(c)===normStr(iC>=0?r[iC]:""))||"Mercadoria";
+      await FS.collection("gastos").add({data,fornecedor:forn.slice(0,100),descricao:String(iX>=0?r[iX]||"":"").slice(0,200),categoria:cat,valor:val,doc:String(iN>=0?r[iN]||"":"").slice(0,60),anexo:false,origem:"csv",criado:Date.now()});ok++}
+    alert(ok+" gasto(s) importado(s)"+(bad?", "+bad+" linha(s) ignorada(s)":"")+".")}catch(_){alert("Planilha inválida. Use colunas: data; fornecedor; descrição; categoria; valor; documento.")}});
+$("#gexp").addEventListener("click",()=>{const c=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const rows=[["Data","Fornecedor","Descrição","Categoria","Documento","Valor"],...GAS.slice().sort((a,b)=>String(b.data).localeCompare(String(a.data))).map(g=>[fdv(g.data)||g.data,g.fornecedor,g.descricao,g.categoria,g.doc,String(num_(g.valor)).replace(".",",")])];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.map(r=>r.map(c).join(";")).join("\r\n")],{type:"text/csv"}));a.download="gastos_FG.csv";document.body.appendChild(a);a.click();a.remove()});
+
 /* ---- a receber ---- */
 let RC={f:"pend"},PMID="";
 const owed=p=>Math.max(0,Math.round((num_(p.total)-num_(p.pago))*100)/100);
@@ -1000,8 +1099,9 @@ function pedStart(){if(pedUnsub||!FS)return;pedFirst=true;
     PED=s.docs.map(d=>{const x=d.data(),c=x.criado;return{...x,id:d.id,ms:c&&c.toMillis?c.toMillis():Date.now()}});
     if(pedFirst)pedFirst=false;else{const ad=s.docChanges().filter(c=>c.type==="added"&&!c.doc.metadata.hasPendingWrites);if(ad.length){const x=ad[0].doc.data(),c=x.cliente||{};notifyNew(ad.length,(x.num||"")+" · "+(c.nome||"")+" · R$ "+(Number(x.total)||0).toFixed(2).replace(".",","))}}
     pedBadge();renderDash();if($("#t-rec").classList.contains("on"))renderRec();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
+  gasUnsub=FS.collection("gastos").onSnapshot(s=>{GAS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-gas").classList.contains("on"))renderGas()},e=>console.warn("gastos",e));
   clisUnsub=FS.collection("clientes").onSnapshot(s=>{CLIS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("clientes",e))}
-function pedStop(){recBadge();if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
+function pedStop(){recBadge();if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}if(gasUnsub){gasUnsub();gasUnsub=null}PED=[];CLIS=[];GAS=[];pedBadge()}
 function renderPed(){markNav();
   if(!CL.user){$("#pdsub").innerHTML="";$("#pdst").innerHTML="";$("#pdbody").innerHTML=`<div class="empty">Entre na sua conta (☁ Entrar) para ver os pedidos recebidos.</div>`;return}
   $("#pdsub").innerHTML=[["ped","Pedidos"],["cli","Clientes"],["top","Mais vendidos"]].map(d=>`<button class="chip" data-v="${d[0]}" aria-pressed="${PD.v===d[0]}">${d[1]}</button>`).join("");
@@ -1077,7 +1177,7 @@ $("#fCsv").addEventListener("change",async e=>{const f=e.target.files[0];e.targe
 let CT="ini";
 function markNav(){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===CT&&(CT!=="pdd"||(b.dataset.v==="cli")===(PD.v==="cli"))))}
 function setTab(t,v){CT=t;if(t==="pdd"&&v)PD.v=v;markNav();document.body.classList.remove("menu");
-  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg"){renderCfg();npUi()}if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();if(t==="rec")renderRec();scrollTo(0,0)}
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg"){renderCfg();npUi()}if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();if(t==="rec")renderRec();if(t==="gas")renderGas();scrollTo(0,0)}
 $(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab,b.dataset.v||(b.dataset.tab==="pdd"?"ped":undefined))});
 $("#menuBtn").addEventListener("click",()=>document.body.classList.toggle("menu"));$("#scrim").addEventListener("click",()=>document.body.classList.remove("menu"));
 
