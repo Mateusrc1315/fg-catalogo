@@ -257,6 +257,53 @@ h1.big{font-size:26px;margin:6px 0 18px}
 .ptab{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .ptab th,.ptab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px}.ptab th{background:#eef1fb;color:var(--brand-d);font-size:12px;text-transform:uppercase}
 .tb{display:block;height:8px;border-radius:4px;background:var(--accent);margin-top:3px}
+
+/* ===== layout admin v4: menu lateral ===== */
+.menubtn,#scrim{display:none}
+body:not(.cliente){padding-left:236px;background:#f6f7fb}
+body:not(.cliente) .top{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:40;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:4px;background:#fff;border:0;border-right:1px solid var(--line);color:var(--ink);padding:18px 12px;overflow:auto}
+body:not(.cliente) .top .brand{color:var(--brand-d);font-weight:800;margin:0 6px 18px}
+body:not(.cliente) .top .brand svg{color:var(--brand);--lbg:#fff}
+body:not(.cliente) .tabs{flex-direction:column;margin:0;gap:4px;overflow:visible}
+body:not(.cliente) .tabs button{text-align:left;color:var(--muted);padding:11px 12px;border-radius:12px;font-weight:600;white-space:normal;display:flex;align-items:center;gap:6px}
+body:not(.cliente) .tabs button[aria-selected=true]{background:#eef0fa;color:var(--brand-d)}
+body:not(.cliente) .tabs .advl{color:#9aa1bb;font-size:11px;letter-spacing:.6px;margin:12px 12px 2px;text-transform:uppercase}
+body:not(.cliente) .top .sp{flex:1;min-height:12px}
+body:not(.cliente) .top .btn{width:100%;text-align:center;padding:10px;border-radius:12px;background:#eef0fa;border:0;color:var(--brand-d)}
+body:not(.cliente) .top .btn.pri{background:var(--brand);color:#fff}
+body:not(.cliente) .top .saved{color:var(--muted);font-size:12px;padding:0 6px}
+body:not(.cliente) main{max-width:1180px;padding:26px 32px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpis .stat{border:0;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:16px}.kpis .stat b{font-size:26px;display:block}
+h3.sec{margin:20px 0 10px;font-size:16px}
+.rrow{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:13px 18px;margin-bottom:10px;cursor:pointer}.rrow small{color:var(--muted)}.rrow .sp{flex:1}
+.pill{border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#e3e9ff;color:var(--brand-d)}.pill.st-novo{background:#fff1d6;color:#a76500}.pill.st-entregue{background:#dff5e7;color:#1b7a43}.pill.st-cancelado{background:#fde3e3;color:#a82a2a}
+.bigbtn{border-top:0!important;border:0!important;border-radius:16px!important;box-shadow:0 2px 12px rgba(20,30,80,.07)}
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.kcol h3{margin:0 0 10px;font-size:15px;display:flex;gap:8px;align-items:center}.kcol h3 span{background:#e3e6f4;border-radius:99px;font-size:12px;padding:1px 9px}
+.pcard{border:0;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:14px}
+.pcard.st-novo,.pcard.st-entregue,.pcard.st-cancelado{border:0}
+.pcard .pa .btn.adv{background:var(--brand);border-color:var(--brand);color:#fff}
+.pcard .pa a.btn{background:#25d366;border-color:#25d366;color:#fff}
+.pcard .pa{margin-top:10px}
+@media(max-width:900px){.kan{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){
+body:not(.cliente){padding-left:0;padding-top:54px}
+.menubtn{display:grid;place-items:center;position:fixed;top:8px;left:10px;z-index:50;width:40px;height:40px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 10px rgba(20,30,80,.15);font-size:20px}
+body.cliente .menubtn{display:none}
+body:not(.cliente) .top>*{order:0!important}
+body:not(.cliente) .top{position:fixed;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25);padding:18px 12px;gap:4px}
+body.menu:not(.cliente) .top{transform:none}
+body:not(.cliente) .top{padding-top:62px}
+body.menu #scrim{display:block;position:fixed;inset:0;background:rgba(10,15,40,.4);z-index:35}
+body:not(.cliente) .tabs{flex-direction:column;overflow:visible}
+body:not(.cliente) #btnTopBackup,body:not(.cliente) #btnPdf{display:block!important}
+body:not(.cliente) .advl{display:block!important}
+body:not(.cliente) main{padding:14px 12px}
+.kpis{grid-template-columns:1fr 1fr}
+}
+@media print{body:not(.cliente){padding:0!important}}
+
 /* mobile */
 @media(max-width:700px){
 .top{position:static;padding:8px 12px;gap:8px}
@@ -303,17 +350,19 @@ h1.big{font-size:22px;margin:2px 0 12px}
 <body>
 <script>if(/\/pedido\/?$/.test(location.pathname))document.body.classList.add("cliente")</script>
 
+<button id="menuBtn" class="menubtn" aria-label="Menu">☰</button><div id="scrim"></div>
 <header class="top">
   <div class="brand" id="topLogo"></div>
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="ini" aria-selected="true">Início</button>
-    <button role="tab" data-tab="pre" aria-selected="false">Atualizar preços</button>
-    <button role="tab" data-tab="cat" aria-selected="false">Catálogo</button>
-    <button role="tab" data-tab="ped" aria-selected="false">Montar pedido</button>
-    <button role="tab" data-tab="pdd" aria-selected="false">Pedidos recebidos<span class="pbadge" id="pbadge" hidden></span></button>
+    <button role="tab" data-tab="ini" aria-selected="true">🏠 Início</button>
+    <button role="tab" data-tab="pre" aria-selected="false">🏷️ Atualizar preços</button>
+    <button role="tab" data-tab="cat" aria-selected="false">📄 Catálogo</button>
+    <button role="tab" data-tab="ped" aria-selected="false">🛒 Montar pedido</button>
+    <button role="tab" data-tab="pdd" aria-selected="false">🧾 Pedidos recebidos<span class="pbadge" id="pbadge" hidden></span></button>
+    <button role="tab" data-tab="pdd" data-v="cli" aria-selected="false">👥 Clientes</button>
     <span class="advl">Avançado</span>
-    <button role="tab" data-tab="prod" class="adv" aria-selected="false">Produtos e fotos</button>
-    <button role="tab" data-tab="cfg" class="adv" aria-selected="false">Configurações</button>
+    <button role="tab" data-tab="prod" class="adv" aria-selected="false">📦 Produtos e fotos</button>
+    <button role="tab" data-tab="cfg" class="adv" aria-selected="false">⚙️ Configurações</button>
   </nav>
   <span class="sp"></span>
   <span class="saved" id="saved"></span>
@@ -326,12 +375,16 @@ h1.big{font-size:22px;margin:2px 0 12px}
   <!-- PRODUTOS -->
   <!-- INÍCIO -->
   <section class="tab on" id="t-ini">
-    <h1 class="big">O que você quer fazer?</h1>
+    <h1 class="big" id="greet">Início</h1>
+    <div class="kpis" id="kpis"></div>
+    <h3 class="sec">Pedidos recentes</h3>
+    <div id="recent"></div>
+    <h3 class="sec">Atalhos</h3>
     <div class="big3">
       <button class="bigbtn" data-go="pre"><i>1</i><b>Atualizar preços</b><span>Digite os valores novos dos produtos</span></button>
       <button class="bigbtn" id="goPdf"><i>2</i><b>Gerar catálogo</b><span>Cria o PDF atualizado para enviar aos clientes</span></button>
-      <button class="bigbtn" id="goClient"><i>4</i><b>Link de pedidos para clientes</b><span>Copia o link da página onde o cliente escolhe os produtos e envia o pedido pelo WhatsApp</span></button>
-      <button class="bigbtn" id="goBackup"><i>3</i><b>Salvar cópia de segurança</b><span>Baixa um arquivo com tudo, para guardar ou levar a outro computador</span></button>
+      <button class="bigbtn" id="goClient"><i>3</i><b>Link de pedidos para clientes</b><span>Copia o link da página onde o cliente escolhe os produtos e envia o pedido pelo WhatsApp</span></button>
+      <button class="bigbtn" id="goBackup"><i>4</i><b>Salvar cópia de segurança</b><span>Baixa um arquivo com tudo, para guardar ou levar a outro computador</span></button>
     </div>
     <div class="stats" id="status"></div>
     <p class="hint">Depois de gerar o PDF, é só anexar no WhatsApp e enviar aos clientes.</p>
@@ -664,7 +717,12 @@ const nn=v=>String(v??"").trim().replace(",",".");
 const isNum=v=>/^\d+(\.\d+)?$/.test(nn(v));
 const changed=p=>S.base&&(p.id in S.base?nn(S.base[p.id])!==nn(p.preco):true);
 const inCat=()=>S.produtos.filter(p=>p.ativo&&p.nome);
-function renderIni(){const ch=inCat().filter(changed).length,old=!S.lastBackup||(Date.now()-S.lastBackup)>7*864e5;
+function renderDash(){const g=$("#greet");if(!g)return;const h=new Date().getHours();g.textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+", "+(String(S.settings.contato||"").split(" ")[0]||"")+" 👋";
+  const k=$("#kpis"),r=$("#recent");if(!FS||!CL.user){k.innerHTML="";r.innerHTML=`<div class="empty">Entre na conta (☁ Entrar) para ver os pedidos aqui.</div>`;return}
+  const live=PED.filter(p=>stOk(p.status)!=="cancelado"),d0=new Date();d0.setHours(0,0,0,0);const hoje=live.filter(p=>p.ms>=d0.getTime()),sem=live.filter(p=>p.ms>=Date.now()-7*864e5);
+  k.innerHTML=`<div class="stat link ${PED.some(p=>stOk(p.status)==="novo")?"alert":""}" data-go="pdd"><b>${PED.filter(p=>stOk(p.status)==="novo").length}</b><span>pedidos novos</span></div><div class="stat"><b>${esc(brl(hoje.reduce((a,p)=>a+num_(p.total),0)))}</b><span>vendas hoje</span></div><div class="stat"><b>${sem.length}</b><span>pedidos na semana</span></div><div class="stat"><b>${inCat().length}</b><span>produtos no catálogo</span></div>`;
+  r.innerHTML=PED.slice(0,5).map(p=>{const c=p.cliente||{},s=stOk(p.status);return`<div class="rrow" data-go="pdd"><b>${esc(p.num)}</b><div>${esc(c.nome)}<br><small>${esc(p.entrega)}${c.end?" · "+esc(c.end):""}</small></div><span class="sp"></span><span class="pill st-${s}">${esc((ST.find(x=>x[0]===s)||[0,s])[1].replace(/s$/,""))}</span><b>${esc(brl(num_(p.total)))}</b></div>`}).join("")||`<div class="empty">Nenhum pedido ainda.</div>`}
+function renderIni(){renderDash();const ch=inCat().filter(changed).length,old=!S.lastBackup||(Date.now()-S.lastBackup)>7*864e5;
   $("#status").innerHTML=`<div class="stat link ${ch?"alert":""}" data-go="pre"><b>${ch}</b><span>preços alterados desde o último catálogo</span></div>
   <div class="stat"><b>${dt(S.lastPdf)||"—"}</b><span>último catálogo gerado</span></div>
   <div class="stat ${old?"alert":""}"><b>${dt(S.lastBackup)||"nunca"}</b><span>última cópia de segurança${old?" · faça uma hoje":""}</span></div>
@@ -839,8 +897,9 @@ function cloudStart(){
   $("#lgo").addEventListener("click",go);$("#lsenha").addEventListener("keydown",e=>{if(e.key==="Enter")go()})}
 
 /* ---------- pedidos recebidos (painel) ---------- */
-let PED=[],CLIS=[],CDER=[],CE="",pedUnsub=null,clisUnsub=null,PD={v:"ped",st:"novo"};
-const ST=[["novo","Novos"],["separando","Separando"],["entregue","Entregues"],["cancelado","Cancelados"],["todos","Todos"]];
+let PED=[],CLIS=[],CDER=[],CE="",pedUnsub=null,clisUnsub=null,PD={v:"ped",st:"todos"};
+const ST=[["novo","Novos"],["separando","Separando"],["entregue","Entregues"],["cancelado","Cancelados"],["todos","Quadro"]];
+const NX={novo:["separando","Separar →"],separando:["entregue","Entregue ✓"]};
 const stOk=s=>["novo","separando","entregue","cancelado"].includes(s)?s:"novo";
 const num_=v=>{v=Number(v);return isFinite(v)?v:0};
 const dig=f=>String(f||"").replace(/\D/g,"");
@@ -854,20 +913,22 @@ function pedStart(){if(pedUnsub||!FS)return;pedFirst=true;
   pedUnsub=FS.collection("pedidos").orderBy("criado","desc").limit(300).onSnapshot(s=>{
     PED=s.docs.map(d=>{const x=d.data(),c=x.criado;return{...x,id:d.id,ms:c&&c.toMillis?c.toMillis():Date.now()}});
     if(pedFirst)pedFirst=false;else if(s.docChanges().some(c=>c.type==="added"&&!c.doc.metadata.hasPendingWrites))beep();
-    pedBadge();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
+    pedBadge();renderDash();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
   clisUnsub=FS.collection("clientes").onSnapshot(s=>{CLIS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("clientes",e))}
 function pedStop(){if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
-function renderPed(){
+function renderPed(){markNav();
   if(!CL.user){$("#pdsub").innerHTML="";$("#pdst").innerHTML="";$("#pdbody").innerHTML=`<div class="empty">Entre na sua conta (☁ Entrar) para ver os pedidos recebidos.</div>`;return}
   $("#pdsub").innerHTML=[["ped","Pedidos"],["cli","Clientes"],["top","Mais vendidos"]].map(d=>`<button class="chip" data-v="${d[0]}" aria-pressed="${PD.v===d[0]}">${d[1]}</button>`).join("");
   $("#pdst").innerHTML=PD.v==="ped"?ST.map(d=>{const n=d[0]==="todos"?PED.length:PED.filter(p=>stOk(p.status)===d[0]).length;return`<button class="chip" data-s="${d[0]}" aria-pressed="${PD.st===d[0]}">${d[1]} (${n})</button>`}).join(""):"";
   const live=PED.filter(p=>stOk(p.status)!=="cancelado");let h="";
   if(PD.v==="ped"){const list=PED.filter(p=>PD.st==="todos"||stOk(p.status)===PD.st);
-    h=list.map(p=>{const c=p.cliente||{},its=Array.isArray(p.itens)?p.itens:[],s=stOk(p.status);
+    const card=p=>{const c=p.cliente||{},its=Array.isArray(p.itens)?p.itens:[],s=stOk(p.status);
       return`<div class="pcard st-${s}" data-id="${esc(p.id)}"><div class="ph"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span><b>${esc(brl(num_(p.total)))}</b></div>
 <div class="pc"><b>${esc(c.nome)}</b> · <a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a> · ${esc(p.entrega)}${c.end?" — "+esc(c.end):""}</div>
 <ul>${its.map(i=>{const cp=S.produtos.find(x=>x.id===i.id),v=cp?numPreco(cp.preco):null,dv=i.preco!=null&&v!==null&&Math.abs(v-num_(i.preco))>0.005;return`<li>${esc(num_(i.qtd))}x ${esc(i.nome)} <i>${i.preco!=null?esc(brl(num_(i.preco)*num_(i.qtd))):"a consultar"}</i>${dv?` <b class="dvp" title="Preço do pedido diferente do cadastro atual">⚠ cadastro hoje: ${esc(brl(v))}</b>`:""}</li>`}).join("")}</ul>${p.obs?`<div class="po">Obs: ${esc(p.obs)}</div>`:""}
-<div class="pa"><select data-st>${ST.slice(0,4).map(d=>`<option value="${d[0]}" ${d[0]===s?"selected":""}>${d[1].replace(/s$/,"")}</option>`).join("")}</select><a class="btn" href="${esc(waTo(c.fone,"Olá "+String(c.nome||"")+"! Sobre o pedido "+String(p.num||"")+": "))}" target="_blank" rel="noopener">Responder no WhatsApp</a><button class="ic del" data-del title="Excluir">🗑</button></div></div>`}).join("")||`<div class="empty">Nenhum pedido aqui.</div>`}
+<div class="pa"><select data-st>${ST.slice(0,4).map(d=>`<option value="${d[0]}" ${d[0]===s?"selected":""}>${d[1].replace(/s$/,"")}</option>`).join("")}</select><a class="btn" href="${esc(waTo(c.fone,"Olá "+String(c.nome||"")+"! Sobre o pedido "+String(p.num||"")+": "))}" target="_blank" rel="noopener">Responder no WhatsApp</a>${NX[s]?`<button class="btn adv" data-adv="${NX[s][0]}">${NX[s][1]}</button>`:""}<button class="ic del" data-del title="Excluir">🗑</button></div></div>`};
+    if(PD.st==="todos"){h=`<div class="kan">`+[["novo","🟠 Novos"],["separando","🔵 Separando"],["entregue","🟢 Entregues"]].map(([s,l])=>{const it=PED.filter(p=>stOk(p.status)===s).slice(0,s==="entregue"?15:100);return`<div class="kcol"><h3>${l} <span>${PED.filter(p=>stOk(p.status)===s).length}</span></h3>${it.map(card).join("")||`<div class="empty">—</div>`}</div>`}).join("")+`</div>`}
+    else h=list.map(card).join("")||`<div class="empty">Nenhum pedido aqui.</div>`}
   else if(PD.v==="cli"){const stat={};live.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);const x=stat[k]||(stat[k]={nome:c.nome,fone:c.fone,end:c.end,n:0,tot:0,last:0});x.n++;x.tot+=num_(p.total);if(p.ms>x.last){x.last=p.ms;x.nome=c.nome;x.end=c.end}});
     const regKeys=new Set(CLIS.map(c=>dig(c.fone)));
     const reg=CLIS.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),"pt"));
@@ -891,6 +952,7 @@ $("#pdsub").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if
 $("#pdst").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){PD.st=b.dataset.s;renderPed()}});
 $("#pdbody").addEventListener("change",e=>{const s=e.target.closest("[data-st]");if(!s||!FS)return;const id=s.closest(".pcard").dataset.id;FS.collection("pedidos").doc(id).update({status:stOk(s.value)}).catch(()=>{$("#saved").textContent="Sem permissão"})});
 $("#pdbody").addEventListener("click",e=>{
+  const ad=e.target.closest("[data-adv]");if(ad&&FS){FS.collection("pedidos").doc(ad.closest(".pcard").dataset.id).update({status:ad.dataset.adv}).catch(()=>{$("#saved").textContent="Sem permissão"});return}
   if(e.target.closest("[data-cnew]"))return cOpen("");
   const ce=e.target.closest("[data-cedit]");if(ce)return cOpen(ce.dataset.cedit);
   const cr=e.target.closest("[data-creg]");if(cr){const x=CDER[+cr.dataset.creg];if(x)cOpen("",{nome:x.nome,fone:dig(x.fone),end:x.end});return}
@@ -926,9 +988,12 @@ $("#fCsv").addEventListener("change",async e=>{const f=e.target.files[0];e.targe
   catch(err){alert("Não consegui ler a planilha. Use o formato do botão “Exportar lista (.csv)”: colunas Categoria, Produto e Preço.")}});
 
 /* ---------- abas ---------- */
-function setTab(t){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+let CT="ini";
+function markNav(){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===CT&&(CT!=="pdd"||(b.dataset.v==="cli")===(PD.v==="cli"))))}
+function setTab(t,v){CT=t;if(t==="pdd"&&v)PD.v=v;markNav();document.body.classList.remove("menu");
   document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg")renderCfg();if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();scrollTo(0,0)}
-$(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
+$(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab,b.dataset.v||(b.dataset.tab==="pdd"?"ped":undefined))});
+$("#menuBtn").addEventListener("click",()=>document.body.classList.toggle("menu"));$("#scrim").addEventListener("click",()=>document.body.classList.remove("menu"));
 
 /* ---------- início ---------- */
 (async()=>{
