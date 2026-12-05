@@ -414,6 +414,8 @@ h1.big{font-size:22px;margin:2px 0 12px}
         <button class="btn" id="btnRestore">Restaurar dados (.json)…</button>
         <button class="btn" id="btnCsv">Exportar lista (.csv)</button>
         <button class="btn" id="btnCsvIn">Importar planilha (.csv)…</button>
+        <button class="btn" id="btnFotoIn">Importar fotos (.json)…</button>
+        <input type="file" id="fFotoIn" accept=".json,.txt,application/json,text/plain" hidden>
         <input type="file" id="fCsv" accept=".csv,text/csv,.txt" hidden>
         <input type="file" id="fRestore" accept=".json,application/json" hidden>
         <input type="file" id="fPhoto" accept="image/*" hidden>
@@ -617,6 +619,8 @@ function exportHtml(){markBackup();
   download("Catalogo_FG_Comercio_"+new Date().toLocaleDateString("sv")+".html",new Blob(["<!doctype html>\n"+c.outerHTML],{type:"text/html"}));
   $("#saved").textContent="Backup baixado ✓"}
 $("#btnBackupHtml").addEventListener("click",exportHtml);$("#btnTopBackup").addEventListener("click",exportHtml);$("#goBackup").addEventListener("click",exportHtml);
+$("#btnFotoIn").addEventListener("click",()=>$("#fFotoIn").click());
+$("#fFotoIn").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;let n=0;d.forEach(x=>{if(!x||typeof x.foto!=="string"||!x.foto.startsWith("data:image/"))return;const p=S.produtos.find(q=>q.id===x.id);if(p){p.foto=x.foto;n++}});save();renderList();renderPages();$("#saved").textContent=n+" fotos importadas ✓"}catch{alert("Arquivo de fotos inválido.")}});
 $("#btnRestore").addEventListener("click",()=>$("#fRestore").click());
 $("#fRestore").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.produtos))throw 0;S={v:1,settings:{...DEFAULTS,...d.settings},produtos:d.produtos};save();applyTheme();renderList();renderCfg();renderPages();$("#saved").textContent="Backup restaurado ✓"}catch{alert("Arquivo de backup inválido.")}});
 $("#btnCsv").addEventListener("click",()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
