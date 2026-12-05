@@ -258,6 +258,13 @@ h1.big{font-size:26px;margin:6px 0 18px}
 .ptab th,.ptab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px}.ptab th{background:#eef1fb;color:var(--brand-d);font-size:12px;text-transform:uppercase}
 .tb{display:block;height:8px;border-radius:4px;background:var(--accent);margin-top:3px}
 
+/* a receber */
+.rcg{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:14px;margin-bottom:14px}
+.rgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.rgh .sp,.rch .sp,.rca .sp{flex:1}.rgh>b:first-child{font-size:16px}
+.fal{color:#c2410c}.ok{color:var(--ok)}
+.rcrow{border-top:1px solid var(--line);padding:10px 0}.rch{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rch span{color:var(--muted);font-size:13px}
+.rca{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.rca label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}.rca input{border:1px solid var(--line);border-radius:8px;padding:6px}
+.rca .btn{padding:7px 12px;border-radius:10px}.rcp{font-size:12px;color:var(--muted);margin-top:6px}
 /* ===== layout admin v4: menu lateral ===== */
 .menubtn,#scrim{display:none}
 .chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.chk input{width:20px;height:20px}
@@ -360,6 +367,7 @@ h1.big{font-size:22px;margin:2px 0 12px}
     <button role="tab" data-tab="cat" aria-selected="false">📄 Catálogo</button>
     <button role="tab" data-tab="ped" aria-selected="false">🛒 Montar pedido</button>
     <button role="tab" data-tab="pdd" aria-selected="false">🧾 Pedidos recebidos<span class="pbadge" id="pbadge" hidden></span></button>
+    <button role="tab" data-tab="rec" aria-selected="false">💰 A receber<span class="pbadge" id="rbadge" hidden></span></button>
     <button role="tab" data-tab="pdd" data-v="cli" aria-selected="false">👥 Clientes</button>
     <span class="advl">Avançado</span>
     <button role="tab" data-tab="prod" class="adv" aria-selected="false">📦 Produtos e fotos</button>
@@ -440,6 +448,13 @@ h1.big{font-size:22px;margin:2px 0 12px}
     <div class="bar"><div class="chips" id="pdsub"></div><span style="flex:1"></span><button class="btn" id="pdcsv">Exportar pedidos (.csv)</button></div>
     <div class="bar chips" id="pdst"></div>
     <div id="pdbody"></div>
+  </section>
+
+  <!-- A RECEBER -->
+  <section class="tab" id="t-rec">
+    <div class="kpis" id="rkpi"></div>
+    <div class="bar chips" id="rst"></div>
+    <div id="rbody"></div>
   </section>
 
   <!-- CATÁLOGO -->
@@ -530,6 +545,16 @@ h1.big{font-size:22px;margin:2px 0 12px}
   <p class="lgpd">Seus dados (nome, WhatsApp e endereço) são usados só para separar, entregar e falar sobre este pedido com a FG Comércio. Para pedir a exclusão, fale com a gente pelo WhatsApp.</p>
   <div class="note-bar" id="omsg" style="margin-top:8px"></div>
   <div class="btns" style="margin-top:8px"><button class="send btn pri" id="ogo" style="background:var(--wa);border-color:var(--wa)">Enviar pedido pelo WhatsApp</button><button class="btn" id="ono">Voltar</button></div>
+</div></div>
+<div class="modal" id="pmodal" hidden><div class="mbox">
+  <h2>Registrar pagamento</h2>
+  <div class="osum" id="psum"></div>
+  <div class="fields">
+    <label>Valor recebido (R$)<input id="pval" inputmode="decimal"></label>
+    <label>Forma<select id="pforma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Outro</option></select></label>
+  </div>
+  <div class="note-bar" id="pmsg" style="margin-top:8px"></div>
+  <div class="btns" style="margin-top:8px"><button class="btn pri" id="pok">Salvar</button><button class="btn" id="pno">Cancelar</button></div>
 </div></div>
 <div class="modal" id="cmodal" hidden><div class="mbox">
   <h2 id="ctitle">Novo cliente</h2>
@@ -730,7 +755,7 @@ const inCat=()=>S.produtos.filter(p=>p.ativo&&p.nome);
 function renderDash(){const g=$("#greet");if(!g)return;const h=new Date().getHours();g.textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+", "+(String(S.settings.contato||"").split(" ")[0]||"")+" 👋";
   const k=$("#kpis"),r=$("#recent");if(!FS||!CL.user){k.innerHTML="";r.innerHTML=`<div class="empty">Entre na conta (☁ Entrar) para ver os pedidos aqui.</div>`;return}
   const live=PED.filter(p=>stOk(p.status)!=="cancelado"),d0=new Date();d0.setHours(0,0,0,0);const hoje=live.filter(p=>p.ms>=d0.getTime()),sem=live.filter(p=>p.ms>=Date.now()-7*864e5);
-  k.innerHTML=`<div class="stat link ${PED.some(p=>stOk(p.status)==="novo")?"alert":""}" data-go="pdd"><b>${PED.filter(p=>stOk(p.status)==="novo").length}</b><span>pedidos novos</span></div><div class="stat"><b>${esc(brl(hoje.reduce((a,p)=>a+num_(p.total),0)))}</b><span>vendas hoje</span></div><div class="stat"><b>${sem.length}</b><span>pedidos na semana</span></div><div class="stat"><b>${inCat().length}</b><span>produtos no catálogo</span></div>`;
+  k.innerHTML=`<div class="stat link ${PED.some(p=>stOk(p.status)==="novo")?"alert":""}" data-go="pdd"><b>${PED.filter(p=>stOk(p.status)==="novo").length}</b><span>pedidos novos</span></div><div class="stat"><b>${esc(brl(hoje.reduce((a,p)=>a+num_(p.total),0)))}</b><span>vendas hoje</span></div><div class="stat"><b>${sem.length}</b><span>pedidos na semana</span></div><div class="stat link ${PED.some(isLate)?"alert":""}" data-go="rec"><b>${esc(brl(live.filter(p=>owed(p)>0.004).reduce((a,p)=>a+owed(p),0)))}</b><span>a receber</span></div>`;
   r.innerHTML=PED.slice(0,5).map(p=>{const c=p.cliente||{},s=stOk(p.status);return`<div class="rrow" data-go="pdd"><b>${esc(p.num)}</b><div>${esc(c.nome)}<br><small>${esc(p.entrega)}${c.end?" · "+esc(c.end):""}</small></div><span class="sp"></span><span class="pill st-${s}">${esc((ST.find(x=>x[0]===s)||[0,s])[1].replace(/s$/,""))}</span><b>${esc(brl(num_(p.total)))}</b></div>`}).join("")||`<div class="empty">Nenhum pedido ainda.</div>`}
 function renderIni(){renderDash();const ch=inCat().filter(changed).length,old=!S.lastBackup||(Date.now()-S.lastBackup)>7*864e5;
   $("#status").innerHTML=`<div class="stat link ${ch?"alert":""}" data-go="pre"><b>${ch}</b><span>preços alterados desde o último catálogo</span></div>
@@ -911,11 +936,46 @@ let PED=[],CLIS=[],CDER=[],CE="",pedUnsub=null,clisUnsub=null,PD={v:"ped",st:"to
 const ST=[["novo","Novos"],["separando","Separando"],["entregue","Entregues"],["cancelado","Cancelados"],["todos","Quadro"]];
 const NX={novo:["separando","Separar →"],separando:["entregue","Entregue ✓"]};
 const stOk=s=>["novo","separando","entregue","cancelado"].includes(s)?s:"novo";
+
+/* ---- a receber ---- */
+let RC={f:"pend"},PMID="";
+const owed=p=>Math.max(0,Math.round((num_(p.total)-num_(p.pago))*100)/100);
+const ymd=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const fdv=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v.split("-").reverse().join("/"):"";
+const isLate=p=>owed(p)>0.004&&/^\d{4}-\d{2}-\d{2}$/.test(p.venc||"")&&p.venc<ymd(Date.now());
+const recList=()=>PED.filter(p=>stOk(p.status)!=="cancelado");
+function recBadge(){const n=recList().filter(isLate).length,b=$("#rbadge");if(b){b.hidden=!n;b.textContent=n}}
+function renderRec(){recBadge();const L=recList(),pend=L.filter(p=>owed(p)>0.004),late=pend.filter(isLate),mes=new Date();mes.setDate(1);mes.setHours(0,0,0,0);
+  let rec=0;L.forEach(p=>(Array.isArray(p.pagos)?p.pagos:[]).forEach(x=>{if(num_(x.ms)>=mes.getTime())rec+=num_(x.v)}));
+  $("#rkpi").innerHTML=`<div class="stat ${pend.length?"alert":""}"><b>${esc(brl(pend.reduce((a,p)=>a+owed(p),0)))}</b><span>a receber (${pend.length} pedidos)</span></div><div class="stat ${late.length?"alert":""}"><b>${esc(brl(late.reduce((a,p)=>a+owed(p),0)))}</b><span>em atraso (${late.length})</span></div><div class="stat"><b>${esc(brl(rec))}</b><span>recebido neste mês</span></div><div class="stat"><b>${L.filter(p=>owed(p)<=0.004).length}</b><span>pedidos pagos</span></div>`;
+  $("#rst").innerHTML=[["pend","Pendentes ("+pend.length+")"],["atr","Em atraso ("+late.length+")"],["pago","Pagos"]].map(d=>`<button class="chip" data-rf="${d[0]}" aria-pressed="${RC.f===d[0]}">${d[1]}</button>`).join("");
+  let h="";
+  const row=p=>{const o=owed(p),pg=Array.isArray(p.pagos)?p.pagos:[];return`<div class="rcrow" data-id="${esc(p.id)}"><div class="rch"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span><span>Total ${esc(brl(num_(p.total)))}</span>${num_(p.pago)>0?`<span>Pago ${esc(brl(num_(p.pago)))}</span>`:""}<b class="${o>0?"fal":"ok"}">${o>0?"Falta "+esc(brl(o)):"Pago ✓"}</b></div>
+<div class="rca">${o>0?`<label>Vence <input type="date" data-venc value="${esc(p.venc||"")}"></label><button class="btn" data-pz="7">+7d</button><button class="btn" data-pz="15">+15d</button><button class="btn" data-pz="30">+30d</button><span class="sp"></span><button class="btn pri" data-rcv>Receber</button><button class="btn" data-quit>Quitar</button>`:`<span class="sp"></span>`}${pg.length?`<button class="btn" data-und title="Desfaz o último pagamento">Desfazer último</button>`:""}</div>${pg.length?`<div class="rcp">${pg.map(x=>esc(fdt(num_(x.ms)))+" — "+esc(brl(num_(x.v)))+" ("+esc(x.f||"")+")").join(" · ")}</div>`:""}</div>`};
+  if(RC.f==="pago"){h=L.filter(p=>owed(p)<=0.004).slice(0,60).map(row).join("")||`<div class="empty">Nenhum pedido pago ainda.</div>`}
+  else{const src=RC.f==="atr"?late:pend,g={};src.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);(g[k]||(g[k]={nome:c.nome,fone:c.fone,ps:[]})).ps.push(p)});
+    h=Object.values(g).sort((a,b)=>b.ps.reduce((s,p)=>s+owed(p),0)-a.ps.reduce((s,p)=>s+owed(p),0)).map(x=>{const tot=x.ps.reduce((s,p)=>s+owed(p),0),lt=x.ps.some(isLate);
+      const msg="Olá "+String(x.nome||"")+"! Passando para lembrar do pagamento pendente:\n"+x.ps.map(p=>"• "+String(p.num)+": "+brl(owed(p))+(p.venc?" (vence "+fdv(p.venc)+")":"")).join("\n")+"\nTotal: "+brl(tot)+"\nPode me confirmar? Obrigado!";
+      return`<div class="rcg"><div class="rgh"><b>${esc(x.nome)}</b>${lt?`<span class="pill st-cancelado">Atrasado</span>`:""}<span class="sp"></span><b class="fal">${esc(brl(tot))}</b><a class="btn" style="background:#25d366;border-color:#25d366;color:#fff;text-decoration:none" href="${esc(waTo(x.fone,msg))}" target="_blank" rel="noopener">Cobrar no WhatsApp</a></div>${x.ps.sort((a,b)=>a.ms-b.ms).map(row).join("")}</div>`}).join("")||`<div class="empty">${RC.f==="atr"?"Nada em atraso 🎉":"Nenhum pagamento pendente 🎉"}</div>`}
+  $("#rbody").innerHTML=h}
+const pedById=id=>PED.find(p=>p.id===id);
+const upPed=(id,d)=>FS&&FS.collection("pedidos").doc(id).update(d).catch(()=>{$("#saved").textContent="Sem permissão"});
+$("#rst").addEventListener("click",e=>{const b=e.target.closest("[data-rf]");if(b){RC.f=b.dataset.rf;renderRec()}});
+$("#rbody").addEventListener("click",e=>{const r=e.target.closest(".rcrow");if(!r||!FS)return;const p=pedById(r.dataset.id);if(!p)return;
+  if(e.target.closest("[data-rcv]")){PMID=p.id;$("#psum").innerHTML=`<div><span>${esc(p.num)} · ${esc((p.cliente||{}).nome)}</span><b>Falta ${esc(brl(owed(p)))}</b></div>`;$("#pval").value=String(owed(p)).replace(".",",");$("#pmsg").textContent="";$("#pmodal").hidden=false;$("#pval").select();return}
+  if(e.target.closest("[data-quit]")){const o=owed(p);if(o>0&&confirm("Marcar "+p.num+" como pago ("+brl(o)+")?"))upPed(p.id,{pago:num_(p.total),pagos:[...(Array.isArray(p.pagos)?p.pagos:[]),{v:o,ms:Date.now(),f:"Quitado"}]});return}
+  if(e.target.closest("[data-und]")){const pg=Array.isArray(p.pagos)?p.pagos.slice():[];if(!pg.length)return;const l=pg.pop();if(confirm("Desfazer o último pagamento ("+brl(num_(l.v))+")?"))upPed(p.id,{pago:Math.max(0,Math.round((num_(p.pago)-num_(l.v))*100)/100),pagos:pg});return}
+  const z=e.target.closest("[data-pz]");if(z){upPed(p.id,{venc:ymd(p.ms+(+z.dataset.pz)*864e5)})}});
+$("#rbody").addEventListener("change",e=>{const i=e.target.closest("[data-venc]");if(!i)return;const r=i.closest(".rcrow");upPed(r.dataset.id,{venc:i.value||""})});
+$("#pno").addEventListener("click",()=>$("#pmodal").hidden=true);
+$("#pok").addEventListener("click",()=>{const p=pedById(PMID);if(!p)return;const v=Math.round(parseFloat(String($("#pval").value).replace(/\./g,"").replace(",","."))*100)/100;
+  if(!(v>0))return $("#pmsg").textContent="Informe um valor válido.";const o=owed(p);if(v>o+0.004)return $("#pmsg").textContent="O valor é maior do que falta ("+brl(o)+").";
+  upPed(p.id,{pago:Math.round((num_(p.pago)+v)*100)/100,pagos:[...(Array.isArray(p.pagos)?p.pagos:[]),{v,ms:Date.now(),f:$("#pforma").value}]});$("#pmodal").hidden=true});
 const num_=v=>{v=Number(v);return isFinite(v)?v:0};
 const dig=f=>String(f||"").replace(/\D/g,"");
 const waTo=(f,txt)=>{let d=dig(f);if(d.length<=11)d="55"+d;return"https://wa.me/"+d+(txt?"?text="+encodeURIComponent(txt):"")};
 const fdt=ms=>new Date(ms).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
-function pedBadge(){const n=PED.filter(p=>stOk(p.status)==="novo").length,b=$("#pbadge");if(b){b.hidden=!n;b.textContent=n}document.title=(n?"("+n+") ":"")+"Catálogo FG Comércio"}
+function pedBadge(){try{recBadge()}catch(e){}const n=PED.filter(p=>stOk(p.status)==="novo").length,b=$("#pbadge");if(b){b.hidden=!n;b.textContent=n}document.title=(n?"("+n+") ":"")+"Catálogo FG Comércio"}
 let pedFirst=true,AC=null;
 function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();[0,.22].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i?1100:820;g.gain.setValueAtTime(.0001,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,AC.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d+.2);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.22)})}catch(e){}}
 const NP=(()=>{try{return{not:1,som:1,vib:1,...JSON.parse(localStorage.getItem("fg_notif")||"{}")}}catch(e){return{not:1,som:1,vib:1}}})();
@@ -939,9 +999,9 @@ function pedStart(){if(pedUnsub||!FS)return;pedFirst=true;
   pedUnsub=FS.collection("pedidos").orderBy("criado","desc").limit(300).onSnapshot(s=>{
     PED=s.docs.map(d=>{const x=d.data(),c=x.criado;return{...x,id:d.id,ms:c&&c.toMillis?c.toMillis():Date.now()}});
     if(pedFirst)pedFirst=false;else{const ad=s.docChanges().filter(c=>c.type==="added"&&!c.doc.metadata.hasPendingWrites);if(ad.length){const x=ad[0].doc.data(),c=x.cliente||{};notifyNew(ad.length,(x.num||"")+" · "+(c.nome||"")+" · R$ "+(Number(x.total)||0).toFixed(2).replace(".",","))}}
-    pedBadge();renderDash();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
+    pedBadge();renderDash();if($("#t-rec").classList.contains("on"))renderRec();if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("pedidos",e));
   clisUnsub=FS.collection("clientes").onSnapshot(s=>{CLIS=s.docs.map(d=>({...d.data(),id:d.id}));if($("#t-pdd").classList.contains("on"))renderPed()},e=>console.warn("clientes",e))}
-function pedStop(){if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
+function pedStop(){recBadge();if(pedUnsub){pedUnsub();pedUnsub=null}if(clisUnsub){clisUnsub();clisUnsub=null}PED=[];CLIS=[];pedBadge()}
 function renderPed(){markNav();
   if(!CL.user){$("#pdsub").innerHTML="";$("#pdst").innerHTML="";$("#pdbody").innerHTML=`<div class="empty">Entre na sua conta (☁ Entrar) para ver os pedidos recebidos.</div>`;return}
   $("#pdsub").innerHTML=[["ped","Pedidos"],["cli","Clientes"],["top","Mais vendidos"]].map(d=>`<button class="chip" data-v="${d[0]}" aria-pressed="${PD.v===d[0]}">${d[1]}</button>`).join("");
@@ -949,7 +1009,7 @@ function renderPed(){markNav();
   const live=PED.filter(p=>stOk(p.status)!=="cancelado");let h="";
   if(PD.v==="ped"){const list=PED.filter(p=>PD.st==="todos"||stOk(p.status)===PD.st);
     const card=p=>{const c=p.cliente||{},its=Array.isArray(p.itens)?p.itens:[],s=stOk(p.status);
-      return`<div class="pcard st-${s}" data-id="${esc(p.id)}"><div class="ph"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span><b>${esc(brl(num_(p.total)))}</b></div>
+      return`<div class="pcard st-${s}" data-id="${esc(p.id)}"><div class="ph"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span>${owed(p)>0.004?`<span class="pill ${isLate(p)?"st-cancelado":"st-novo"}">${num_(p.pago)>0?"Falta "+esc(brl(owed(p))):"A receber"}</span>`:`<span class="pill st-entregue">Pago</span>`}<b>${esc(brl(num_(p.total)))}</b></div>
 <div class="pc"><b>${esc(c.nome)}</b> · <a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a> · ${esc(p.entrega)}${c.end?" — "+esc(c.end):""}</div>
 <ul>${its.map(i=>{const cp=S.produtos.find(x=>x.id===i.id),v=cp?numPreco(cp.preco):null,dv=i.preco!=null&&v!==null&&Math.abs(v-num_(i.preco))>0.005;return`<li>${esc(num_(i.qtd))}x ${esc(i.nome)} <i>${i.preco!=null?esc(brl(num_(i.preco)*num_(i.qtd))):"a consultar"}</i>${dv?` <b class="dvp" title="Preço do pedido diferente do cadastro atual">⚠ cadastro hoje: ${esc(brl(v))}</b>`:""}</li>`}).join("")}</ul>${p.obs?`<div class="po">Obs: ${esc(p.obs)}</div>`:""}
 <div class="pa"><select data-st>${ST.slice(0,4).map(d=>`<option value="${d[0]}" ${d[0]===s?"selected":""}>${d[1].replace(/s$/,"")}</option>`).join("")}</select><a class="btn" href="${esc(waTo(c.fone,"Olá "+String(c.nome||"")+"! Sobre o pedido "+String(p.num||"")+": "))}" target="_blank" rel="noopener">Responder no WhatsApp</a>${NX[s]?`<button class="btn adv" data-adv="${NX[s][0]}">${NX[s][1]}</button>`:""}<button class="ic del" data-del title="Excluir">🗑</button></div></div>`};
@@ -1017,7 +1077,7 @@ $("#fCsv").addEventListener("change",async e=>{const f=e.target.files[0];e.targe
 let CT="ini";
 function markNav(){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===CT&&(CT!=="pdd"||(b.dataset.v==="cli")===(PD.v==="cli"))))}
 function setTab(t,v){CT=t;if(t==="pdd"&&v)PD.v=v;markNav();document.body.classList.remove("menu");
-  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg"){renderCfg();npUi()}if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();scrollTo(0,0)}
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));if(t==="cat"){renderPages();fit()}if(t==="cfg"){renderCfg();npUi()}if(t==="ini")renderIni();if(t==="pre")renderPre();if(t==="prod")renderList();if(t==="ped")renderOrder();if(t==="pdd")renderPed();if(t==="rec")renderRec();scrollTo(0,0)}
 $(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab,b.dataset.v||(b.dataset.tab==="pdd"?"ped":undefined))});
 $("#menuBtn").addEventListener("click",()=>document.body.classList.toggle("menu"));$("#scrim").addEventListener("click",()=>document.body.classList.remove("menu"));
 
