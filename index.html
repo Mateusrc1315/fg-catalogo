@@ -120,7 +120,11 @@ main{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
 .cover h1{position:absolute;left:18mm;top:88mm;margin:0;font-size:54pt;line-height:.98;text-transform:uppercase;letter-spacing:-1px}
 .cover h1 span{display:block;color:var(--accent)}
 .cover .sub{position:absolute;left:18mm;top:146mm;font:600 14pt Arial,sans-serif;color:#dbe2ff;max-width:150mm}
-.cover a.wa{position:absolute;left:18mm;top:164mm;background:var(--wa);color:#fff;font:800 15pt Arial,sans-serif;text-decoration:none;border-radius:99px;padding:3.2mm 9mm;box-shadow:0 1mm 0 #129f4c}
+.cover .ctc{position:absolute;left:18mm;top:154mm;display:flex;flex-direction:column;gap:2.5mm}
+.cover .ctc span{font:600 11pt Arial,sans-serif;color:#dbe2ff}
+.cover a.ord{position:absolute;left:18mm;top:178mm;background:var(--accent);color:var(--brand-d);font:800 14pt Arial,sans-serif;text-decoration:none;border-radius:99px;padding:3.6mm 9mm;box-shadow:0 1mm 0 #b88a00}
+.cover a.ord b{margin-left:2mm}
+.cover a.wa{position:static;background:var(--wa);color:#fff;font:800 15pt Arial,sans-serif;text-decoration:none;border-radius:99px;padding:3.2mm 9mm;box-shadow:0 1mm 0 #129f4c}
 .cover a.wa small{font-weight:600;font-size:10pt;margin-right:3mm}
 .cover .info{position:absolute;left:12mm;right:12mm;bottom:12mm;background:rgba(10,20,80,.55);border-radius:4mm;padding:6mm 7mm;display:grid;grid-template-columns:1.6fr 1fr;gap:6mm}
 .cover .info b{display:block;font:700 7.5pt Arial,sans-serif;letter-spacing:1.5px;color:var(--accent);margin-bottom:1mm}
@@ -260,6 +264,7 @@ h1.big{font-size:26px;margin:6px 0 18px}
 
 .gfor{position:relative;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border-radius:12px;margin-bottom:6px;overflow:hidden;box-shadow:0 1px 6px rgba(20,30,80,.06)}.gfor i{position:absolute;left:0;top:0;bottom:0;background:#e3e9ff;z-index:0}.gfor span,.gfor b{position:relative;z-index:1}
 #gmes{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
+.addtoast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1b7a43;color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 /* a receber */
 .rcg{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:14px;margin-bottom:14px}
 .rgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.rgh .sp,.rch .sp,.rca .sp{flex:1}.rgh>b:first-child{font-size:16px}
@@ -502,6 +507,7 @@ h1.big{font-size:22px;margin:2px 0 12px}
         <label>Empresa<input id="s_empresa"></label>
         <label>Contato (nome)<input id="s_contato"></label>
         <label>WhatsApp (com DDD)<input id="s_fone" inputmode="tel"></label>
+        <label>Link do catálogo online (vai no PDF)<input id="s_site" placeholder="https://..."></label>
         <label>Tabela válida até<input id="s_validade"></label>
         <label>Subtítulo da capa<input id="s_sub"></label>
         <label>Cor principal<input type="color" id="s_cor"></label>
@@ -638,7 +644,7 @@ let S=null, db=null;
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open(document.body.classList.contains("cliente")?"fg-pedido":"fg-catalogo",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const kvGet=k=>new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
 const kvSet=(k,v)=>new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)});
-const DEFAULTS={empresa:"FG Comércio",contato:"Fabiano Gonçalves",fone:"(67) 99678-7704",validade:"",sub:"Doces, chocolates, balas, chicletes e muito mais",nota:"",cor:"#314bc4",logo:"",minimo:"",frete:"",pagamento:"",aviso:""};
+const DEFAULTS={empresa:"FG Comércio",contato:"Fabiano Gonçalves",fone:"(67) 99678-7704",validade:"",sub:"Doces, chocolates, balas, chicletes e muito mais",nota:"",cor:"#314bc4",logo:"",minimo:"",frete:"",pagamento:"",aviso:"",site:"https://fg-catalogo-gilt.vercel.app"};
 function seedState(){const d=JSON.parse($("#seed").textContent);const o=Array.isArray(d)?{produtos:d}:d;return{v:1,stamp:o.stamp||0,settings:{...DEFAULTS,...(o.settings||{})},produtos:o.produtos||[],base:o.base,lastPdf:o.lastPdf,lastBackup:o.lastBackup}}
 const priceMap=()=>Object.fromEntries(S.produtos.map(p=>[p.id,p.preco]));
 let saveT;
@@ -652,6 +658,8 @@ function save(){
 /* ---------- helpers ---------- */
 const uid=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const digits=()=>{let d=(S.settings.fone||"").replace(/\D/g,"");return d.length<=11?"55"+d:d};
+const siteUrl=()=>{const u=String(S.settings.site||"").trim().replace(/\/+$/,"");return /^https?:\/\/[^\s"<>]+$/i.test(u)?u:"https://fg-catalogo-gilt.vercel.app"};
+const pedLink=id=>siteUrl()+"/pedido"+(id?"?add="+encodeURIComponent(id):"");
 const waLink=txt=>`https://wa.me/${digits()}${txt?"?text="+encodeURIComponent(txt):""}`;
 function fmtPreco(p){p=String(p??"").trim();if(!p)return{t:"Consulte",txt:true};
   if(/^\d+([.,]\d{1,2})?$/.test(p))return{t:"R$ "+parseFloat(p.replace(",",".")).toLocaleString("pt-BR",{minimumFractionDigits:2}),txt:false};
@@ -732,14 +740,16 @@ function renderPages(){
   cs.forEach(c=>{const items=act.filter(p=>p.categoria===c),np=Math.ceil(items.length/per);idx.push({c,page:n});
     for(let k=0;k<np;k++){const chunk=items.slice(k*per,k*per+per);
       body.push(`<section class="page" id="pg-${n}"><div class="hdw"><div class="y"></div><div class="hd"><div class="kick">${esc(s.empresa).toUpperCase()} · CATÁLOGO</div><h2>${esc(c)}${np>1?`<small>${k+1}/${np}</small>`:""}</h2><div class="seal">${logoHTML()}</div></div></div><div class="grid">${chunk.map(p=>{const pr=fmtPreco(p.preco);
-        return `<div class="card"><div class="im">${p.foto?`<img src="${p.foto}" alt="">`:"<i>sem foto</i>"}${p.destaque?`<b class="bdg ${p.destaque==="novo"?"n":""}">${p.destaque==="novo"?"NOVO":"PROMO"}</b>`:""}<div class="tag ${pr.txt||p.falta?"t":""}">${p.falta?"Em falta":esc(pr.t)}</div></div><div class="bt"><div class="nm">${esc(p.nome)}</div><a class="ask" href="${waLink("Olá! Tenho interesse em: "+p.nome)}">PEDIR NO WHATSAPP</a></div></div>`}).join("")}</div>${foot(n)}</section>`);n++}});
+        return `<div class="card"><div class="im">${p.foto?`<img src="${p.foto}" alt="">`:"<i>sem foto</i>"}${p.destaque?`<b class="bdg ${p.destaque==="novo"?"n":""}">${p.destaque==="novo"?"NOVO":"PROMO"}</b>`:""}<div class="tag ${pr.txt||p.falta?"t":""}">${p.falta?"Em falta":esc(pr.t)}</div></div><div class="bt"><div class="nm">${esc(p.nome)}</div><a class="ask" href="${pedLink(p.id)}">ADICIONAR AO PEDIDO</a></div></div>`}).join("")}</div>${foot(n)}</section>`);n++}});
   const dots="";
-  const cover=`<section class="page cover" id="pg-1">${dots}<div class="slash"></div>
+  const coverHTML=id=>`<section class="page cover" id="${id}"><div class="slash"></div>
     <div class="lg">${logoHTML()}</div><h1>Catálogo<span>de produtos</span></h1><div class="sub">${esc(s.sub)}</div>
-    <a class="wa" href="${waLink()}"><small>WhatsApp</small>${esc(s.fone)}</a>${s.nota?`<div class="note">${esc(s.nota)}</div>`:""}
+    <div class="ctc"><span>Mais informações no WhatsApp</span><a class="wa" href="${waLink()}">${esc(s.fone)}</a></div>
+    <a class="ord" href="${pedLink()}">Clique aqui para fazer seu pedido <b>›</b></a>${s.nota?`<div class="note">${esc(s.nota)}</div>`:""}
     <div class="info"><div><b>EMPRESA / CONTATO</b><div>${esc(s.empresa)} – ${esc(s.contato)}</div></div><div><b>${s.validade?"TABELA VÁLIDA ATÉ":"ATUALIZADO EM"}</b><div>${esc(s.validade)||new Date().toLocaleDateString("pt-BR")}</div></div></div></section>`;
+  const cover=coverHTML("pg-1"),back=coverHTML("pg-"+n);
   const index=`<section class="page idx" id="pg-2"><div class="ih"><small>${esc(s.empresa).toUpperCase()}</small><h2>Índice</h2></div><div class="il">${idx.map(i=>`<a href="#pg-${i.page}"><span>${esc(i.c)}</span><span class="d"></span><b>${i.page}</b></a>`).join("")}</div>${foot(2)}</section>`;
-  $("#pages").innerHTML=cover+index+body.join("");fit()}
+  $("#pages").innerHTML=cover+index+body.join("")+back;fit()}
 function fit(){const el=$("#pages");if(!$("#t-cat").classList.contains("on")){return}const w=$("#t-cat").clientWidth,pw=210/25.4*96;el.style.zoom=Math.min(1,(w-8)/pw)}
 addEventListener("resize",fit);
 function print_(){$("#pmodal").hidden=false}
@@ -749,7 +759,7 @@ $("#pgo").addEventListener("click",doPrint);$("#pno").addEventListener("click",(
 ["btnPdf","btnPdf2","goPdf","goPdf2"].forEach(id=>{const e=$("#"+id);e&&e.addEventListener("click",print_)});
 
 /* ---------- configurações ---------- */
-const MAP={empresa:"s_empresa",contato:"s_contato",fone:"s_fone",validade:"s_validade",sub:"s_sub",nota:"s_nota",cor:"s_cor",minimo:"s_minimo",frete:"s_frete",pagamento:"s_pagamento",aviso:"s_aviso"};
+const MAP={empresa:"s_empresa",contato:"s_contato",fone:"s_fone",validade:"s_validade",sub:"s_sub",nota:"s_nota",cor:"s_cor",minimo:"s_minimo",site:"s_site",frete:"s_frete",pagamento:"s_pagamento",aviso:"s_aviso"};
 function renderCfg(){for(const k in MAP)$("#"+MAP[k]).value=S.settings[k]||"";$("#logoPv").innerHTML=logoHTML();renderCats()}
 for(const k in MAP)$("#"+MAP[k]).addEventListener("input",e=>{S.settings[k]=e.target.value;if(k==="cor"||k==="empresa")applyTheme();save()});
 $("#btnLogo").addEventListener("click",()=>$("#fLogo").click());
@@ -1189,7 +1199,7 @@ $("#menuBtn").addEventListener("click",()=>document.body.classList.toggle("menu"
   S.settings={...DEFAULTS,...S.settings};if(!S.base)S.base=priceMap();
   if(!db)$("#saved").textContent="Sem salvar (use backup)";
   applyTheme();renderList();renderCfg();renderPages();renderIni();
-  if(document.body.classList.contains("cliente"))setTab("ped");
+  if(document.body.classList.contains("cliente")){setTab("ped");try{const q=new URLSearchParams(location.search).get("add");if(q){const p=S.produtos.find(x=>x.id===q&&x.ativo&&!x.falta);if(p){CART[q]=Math.min(999,(CART[q]||0)+1);saveCart();renderOrder();const tt=document.createElement("div");tt.className="addtoast";tt.textContent="✓ "+p.nome+" adicionado ao pedido";document.body.appendChild(tt);setTimeout(()=>tt.remove(),4000)}history.replaceState(null,"",location.pathname)}}catch(e){}}
   cloudStart();
 })();
 
