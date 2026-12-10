@@ -192,7 +192,8 @@ h1.big{font-size:26px;margin:6px 0 18px}
 .prow .pin input:focus{outline:none;border-color:var(--brand)}
 .modal{position:fixed;inset:0;background:rgba(15,20,50,.55);display:grid;place-items:center;z-index:50;padding:16px}
 .modal[hidden]{display:none}
-.mbox{background:#fff;border-radius:14px;padding:24px;max-width:460px;width:100%}
+.mbox{background:#fff;border-radius:14px;padding:24px;max-width:460px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mbox .btns{position:sticky;bottom:-18px;background:#fff;padding:10px 0 4px;margin-bottom:-4px}
 .mbox h2{margin:0 0 8px}.mbox ol{padding-left:20px;line-height:1.8}
 @media (max-width:900px){
   .prow{grid-template-columns:48px minmax(0,1fr) 150px}.prow .was{grid-column:1/-1;text-align:left;order:3}
@@ -265,6 +266,7 @@ h1.big{font-size:26px;margin:6px 0 18px}
 
 .gfor{position:relative;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:#fff;border-radius:12px;margin-bottom:6px;overflow:hidden;box-shadow:0 1px 6px rgba(20,30,80,.06)}.gfor i{position:absolute;left:0;top:0;bottom:0;background:#e3e9ff;z-index:0}.gfor span,.gfor b{position:relative;z-index:1}
 #gmes{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.r2 label{min-width:0}
 .addtoast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1b7a43;color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 /* a receber */
 .rcg{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(20,30,80,.07);padding:14px;margin-bottom:14px}
@@ -562,10 +564,17 @@ h1.big{font-size:22px;margin:2px 0 12px}
   <h2>Finalizar pedido</h2>
   <div class="osum" id="osum"></div>
   <div class="fields">
-    <label>Seu nome<input id="onome" autocomplete="name"></label>
+    <label>Nome do estabelecimento<input id="oest" autocomplete="organization" placeholder="Ex.: Mercadinho Boa Vista (ou &quot;Particular&quot;)"></label>
+    <label>Seu nome (quem está pedindo)<input id="onome" autocomplete="name"></label>
     <label>WhatsApp (com DDD)<input id="ofone" inputmode="tel" autocomplete="tel"></label>
     <label>Como prefere receber?<select id="oent"><option>Retirar</option><option>Entregar</option></select></label>
-    <label id="oendw" hidden>Endereço de entrega<input id="oend" autocomplete="street-address"></label>
+    <div id="oendw" hidden class="fields" style="margin:0">
+      <label>CEP<input id="ocep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9"></label>
+      <div class="hint" id="ocepmsg"></div>
+      <label>Rua<input id="orua" autocomplete="address-line1"></label>
+      <div class="r2"><label>Bairro<input id="obairro"></label><label>Cidade / UF<input id="ocid"></label></div>
+      <div class="r2"><label>Número<input id="onum" placeholder="Ex.: 123 ou S/N"></label><label>Complemento<input id="ocomp" placeholder="(opcional)"></label></div>
+    </div>
     <label>Observações (opcional)<input id="oobs"></label>
   </div>
   <p class="lgpd">Seus dados (nome, WhatsApp e endereço) são usados só para separar, entregar e falar sobre este pedido com a FG Comércio. Para pedir a exclusão, fale com a gente pelo WhatsApp.</p>
@@ -801,7 +810,7 @@ function renderDash(){const g=$("#greet");if(!g)return;const h=new Date().getHou
   const k=$("#kpis"),r=$("#recent");if(!FS||!CL.user){k.innerHTML="";r.innerHTML=`<div class="empty">Entre na conta (☁ Entrar) para ver os pedidos aqui.</div>`;return}
   const live=PED.filter(p=>stOk(p.status)!=="cancelado"),d0=new Date();d0.setHours(0,0,0,0);const hoje=live.filter(p=>p.ms>=d0.getTime()),sem=live.filter(p=>p.ms>=Date.now()-7*864e5);
   k.innerHTML=`<div class="stat link ${PED.some(p=>stOk(p.status)==="novo")?"alert":""}" data-go="pdd"><b>${PED.filter(p=>stOk(p.status)==="novo").length}</b><span>pedidos novos</span></div><div class="stat"><b>${esc(brl(hoje.reduce((a,p)=>a+num_(p.total),0)))}</b><span>vendas hoje</span></div><div class="stat"><b>${sem.length}</b><span>pedidos na semana</span></div><div class="stat link ${PED.some(isLate)?"alert":""}" data-go="rec"><b>${esc(brl(live.filter(p=>owed(p)>0.004).reduce((a,p)=>a+owed(p),0)))}</b><span>a receber</span></div>`;
-  r.innerHTML=PED.slice(0,5).map(p=>{const c=p.cliente||{},s=stOk(p.status);return`<div class="rrow" data-go="pdd"><b>${esc(p.num)}</b><div>${esc(c.nome)}<br><small>${esc(p.entrega)}${c.end?" · "+esc(c.end):""}</small></div><span class="sp"></span><span class="pill st-${s}">${esc((ST.find(x=>x[0]===s)||[0,s])[1].replace(/s$/,""))}</span><b>${esc(brl(num_(p.total)))}</b></div>`}).join("")||`<div class="empty">Nenhum pedido ainda.</div>`}
+  r.innerHTML=PED.slice(0,5).map(p=>{const c=p.cliente||{},s=stOk(p.status);return`<div class="rrow" data-go="pdd"><b>${esc(p.num)}</b><div>${c.est?`<b>${esc(c.est)}</b> · `:""}${esc(c.nome)}<br><small>${esc(p.entrega)}${c.end?" · "+esc(c.end):""}</small></div><span class="sp"></span><span class="pill st-${s}">${esc((ST.find(x=>x[0]===s)||[0,s])[1].replace(/s$/,""))}</span><b>${esc(brl(num_(p.total)))}</b></div>`}).join("")||`<div class="empty">Nenhum pedido ainda.</div>`}
 function renderIni(){renderDash();const ch=inCat().filter(changed).length,old=!S.lastBackup||(Date.now()-S.lastBackup)>7*864e5;
   $("#status").innerHTML=`<div class="stat link ${ch?"alert":""}" data-go="pre"><b>${ch}</b><span>preços alterados desde o último catálogo</span></div>
   <div class="stat"><b>${dt(S.lastPdf)||"—"}</b><span>último catálogo gerado</span></div>
@@ -880,28 +889,37 @@ $("#oclear").addEventListener("click",()=>{if(Object.keys(CART).length&&!confirm
 const omsg=m=>{$("#omsg").textContent=m};
 let CLI={};try{CLI=JSON.parse(localStorage.getItem("fg_cli")||"{}")}catch(e){}
 const entUi=()=>{$("#oendw").hidden=$("#oent").value!=="Entregar"};
+let cepT=0;
+$("#ocep").addEventListener("input",async e=>{let d=e.target.value.replace(/\D/g,"").slice(0,8);e.target.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d;const m=$("#ocepmsg");
+  if(d.length<8){m.textContent="";return}const my=++cepT;m.textContent="Buscando endereço…";
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000),r=await fetch("https://viacep.com.br/ws/"+d+"/json/",{signal:c.signal});clearTimeout(tm);const j=await r.json();if(my!==cepT)return;
+    if(j.erro){m.textContent="CEP não encontrado. Preencha o endereço abaixo.";return}
+    $("#orua").value=j.logradouro||$("#orua").value;$("#obairro").value=j.bairro||$("#obairro").value;$("#ocid").value=(j.localidade||"")+(j.uf?"/"+j.uf:"");
+    m.textContent="Endereço encontrado ✓ — informe o número.";$("#onum").focus()}
+  catch(_){if(my===cepT)m.textContent="Não consegui buscar o CEP. Preencha o endereço abaixo."}});
 $("#oent").addEventListener("change",entUi);
 $("#osend").addEventListener("click",()=>{const o=orderLines();if(!o.items)return;
   $("#osum").innerHTML=o.arr.map(i=>`<div><span>${esc(i.qtd)}x ${esc(i.nome)}</span><span>${i.preco!==null?esc(brl(i.preco*i.qtd)):"a consultar"}</span></div>`).join("")+`<div><b>Total</b><b>${esc(brl(o.tot))}</b></div>`;
-  $("#onome").value=CLI.nome||"";$("#ofone").value=CLI.fone||"";$("#oent").value=CLI.ent||"Retirar";$("#oend").value=CLI.end||"";$("#oobs").value="";entUi();
+  $("#oest").value=CLI.est||"";$("#onome").value=CLI.nome||"";$("#ofone").value=CLI.fone||"";$("#oent").value=CLI.ent||"Retirar";$("#ocep").value=CLI.cep||"";$("#orua").value=CLI.rua||"";$("#obairro").value=CLI.bairro||"";$("#ocid").value=CLI.cid||"";$("#onum").value=CLI.num||"";$("#ocomp").value=CLI.comp||"";$("#ocepmsg").textContent="";$("#oobs").value="";entUi();
   const min=numPreco(S.settings.minimo)||0;omsg(min&&o.tot<min?`Pedido mínimo: ${brl(min)}. Faltam ${brl(min-o.tot)}.`:"");
   $("#omodal").hidden=false});
 $("#ono").addEventListener("click",()=>$("#omodal").hidden=true);
 let sending=false;
 $("#ogo").addEventListener("click",async()=>{if(sending)return;const o=orderLines();if(!o.items)return;
-  const min=numPreco(S.settings.minimo)||0,nome=$("#onome").value.trim(),fone=$("#ofone").value.replace(/\D/g,""),ent=$("#oent").value,end=$("#oend").value.trim(),obs=$("#oobs").value.trim();
+  const min=numPreco(S.settings.minimo)||0,nome=$("#onome").value.trim(),fone=$("#ofone").value.replace(/\D/g,""),ent=$("#oent").value,est=$("#oest").value.trim(),cep=$("#ocep").value.replace(/\D/g,""),rua=$("#orua").value.trim(),bairro=$("#obairro").value.trim(),cid=$("#ocid").value.trim(),numero=$("#onum").value.trim(),comp=$("#ocomp").value.trim(),obs=$("#oobs").value.trim(),end=ent==="Entregar"?(rua+", "+numero+(comp?" - "+comp:"")+(bairro?" - "+bairro:"")+(cid?", "+cid:"")+(cep?" - CEP "+cep.slice(0,5)+"-"+cep.slice(5):"")):"";
   if(o.arr.length>60)return omsg("Muitos produtos diferentes no mesmo pedido (máx. 60). Divida em dois pedidos.");
   if(o.arr.some(i=>i.qtd>999))return omsg("Quantidade muito alta em um item.");
   if(min&&o.tot<min)return omsg(`Pedido mínimo: ${brl(min)}. Faltam ${brl(min-o.tot)}.`);
+  if(est.length<2)return omsg("Informe o nome do estabelecimento (ou \"Particular\").");
   if(nome.length<2)return omsg("Informe seu nome.");
   if(fone.length<10)return omsg("Informe seu WhatsApp com DDD.");
-  if(ent==="Entregar"&&end.length<5)return omsg("Informe o endereço de entrega.");
-  CLI={nome,fone,ent,end};try{localStorage.setItem("fg_cli",JSON.stringify(CLI))}catch(e){}
+  if(ent==="Entregar"){if(cep.length!==8)return omsg("Informe o CEP.");if(rua.length<3)return omsg("Informe a rua.");if(!numero)return omsg("Informe o número (ou S/N).")}
+  CLI={est,nome,fone,ent,cep,rua,bairro,cid,num:numero,comp};try{localStorage.setItem("fg_cli",JSON.stringify(CLI))}catch(e){}
   sending=true;omsg("Enviando…");
   const w=window.open("","_blank");
   const num="FG-"+Date.now().toString(36).slice(-5).toUpperCase();
-  const m=`Olá! Gostaria de fazer o pedido *${num}* — ${nome}:\n\n`+o.lines.join("\n")+`\n\n*Total: ${brl(o.tot)}*`+(o.cons.length?`\n(+ ${o.cons.length} item(ns) com preço a consultar)`:"")+`\n\n${ent==="Entregar"?"Entrega em: "+end:"Retirada no local"}`+(obs?`\nObs: ${obs}`:"")+`\n\nPode confirmar a disponibilidade? Obrigado!`;
-  try{if(FS&&typeof firebase!=="undefined"){const rec={num,itens:o.arr,total:Math.round(o.tot*100)/100,cliente:{nome:nome.slice(0,100),fone:fone.slice(0,20),end:end.slice(0,200)},entrega:ent,obs:obs.slice(0,300),status:"novo",criado:firebase.firestore.FieldValue.serverTimestamp()};
+  const m=`Olá! Gostaria de fazer o pedido *${num}* — ${est} (${nome}):\n\n`+o.lines.join("\n")+`\n\n*Total: ${brl(o.tot)}*`+(o.cons.length?`\n(+ ${o.cons.length} item(ns) com preço a consultar)`:"")+`\n\n${ent==="Entregar"?"Entrega em: "+end:"Retirada no local"}`+(obs?`\nObs: ${obs}`:"")+`\n\nPode confirmar a disponibilidade? Obrigado!`;
+  try{if(FS&&typeof firebase!=="undefined"){const rec={num,itens:o.arr,total:Math.round(o.tot*100)/100,cliente:{nome:nome.slice(0,100),est:est.slice(0,100),fone:fone.slice(0,20),end:end.slice(0,200)},entrega:ent,obs:obs.slice(0,300),status:"novo",criado:firebase.firestore.FieldValue.serverTimestamp()};
     await Promise.race([FS.collection("pedidos").add(rec),new Promise((_,rj)=>setTimeout(()=>rj(new Error("timeout")),4000))])}}catch(e){console.warn("pedido não registrado",e)}
   const link=waLink(m);if(w)w.location.href=link;else location.href=link;
   CART={};saveCart();renderOrder();$("#omodal").hidden=true;sending=false});
@@ -1063,7 +1081,7 @@ function renderRec(){recBadge();const L=recList(),pend=L.filter(p=>owed(p)>0.004
   const row=p=>{const o=owed(p),pg=Array.isArray(p.pagos)?p.pagos:[];return`<div class="rcrow" data-id="${esc(p.id)}"><div class="rch"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span><span>Total ${esc(brl(num_(p.total)))}</span>${num_(p.pago)>0?`<span>Pago ${esc(brl(num_(p.pago)))}</span>`:""}<b class="${o>0?"fal":"ok"}">${o>0?"Falta "+esc(brl(o)):"Pago ✓"}</b></div>
 <div class="rca">${o>0?`<label>Vence <input type="date" data-venc value="${esc(p.venc||"")}"></label><button class="btn" data-pz="7">+7d</button><button class="btn" data-pz="15">+15d</button><button class="btn" data-pz="30">+30d</button><span class="sp"></span><button class="btn pri" data-rcv>Receber</button><button class="btn" data-quit>Quitar</button>`:`<span class="sp"></span>`}${pg.length?`<button class="btn" data-und title="Desfaz o último pagamento">Desfazer último</button>`:""}</div>${pg.length?`<div class="rcp">${pg.map(x=>esc(fdt(num_(x.ms)))+" — "+esc(brl(num_(x.v)))+" ("+esc(x.f||"")+")").join(" · ")}</div>`:""}</div>`};
   if(RC.f==="pago"){h=L.filter(p=>owed(p)<=0.004).slice(0,60).map(row).join("")||`<div class="empty">Nenhum pedido pago ainda.</div>`}
-  else{const src=RC.f==="atr"?late:pend,g={};src.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);(g[k]||(g[k]={nome:c.nome,fone:c.fone,ps:[]})).ps.push(p)});
+  else{const src=RC.f==="atr"?late:pend,g={};src.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);(g[k]||(g[k]={nome:c.est?c.est+" ("+c.nome+")":c.nome,fone:c.fone,ps:[]})).ps.push(p)});
     h=Object.values(g).sort((a,b)=>b.ps.reduce((s,p)=>s+owed(p),0)-a.ps.reduce((s,p)=>s+owed(p),0)).map(x=>{const tot=x.ps.reduce((s,p)=>s+owed(p),0),lt=x.ps.some(isLate);
       const msg="Olá "+String(x.nome||"")+"! Passando para lembrar do pagamento pendente:\n"+x.ps.map(p=>"• "+String(p.num)+": "+brl(owed(p))+(p.venc?" (vence "+fdv(p.venc)+")":"")).join("\n")+"\nTotal: "+brl(tot)+"\nPode me confirmar? Obrigado!";
       return`<div class="rcg"><div class="rgh"><b>${esc(x.nome)}</b>${lt?`<span class="pill st-cancelado">Atrasado</span>`:""}<span class="sp"></span><b class="fal">${esc(brl(tot))}</b><a class="btn" style="background:#25d366;border-color:#25d366;color:#fff;text-decoration:none" href="${esc(waTo(x.fone,msg))}" target="_blank" rel="noopener">Cobrar no WhatsApp</a></div>${x.ps.sort((a,b)=>a.ms-b.ms).map(row).join("")}</div>`}).join("")||`<div class="empty">${RC.f==="atr"?"Nada em atraso 🎉":"Nenhum pagamento pendente 🎉"}</div>`}
@@ -1121,18 +1139,18 @@ function renderPed(){markNav();
   if(PD.v==="ped"){const list=PED.filter(p=>PD.st==="todos"||stOk(p.status)===PD.st);
     const card=p=>{const c=p.cliente||{},its=Array.isArray(p.itens)?p.itens:[],s=stOk(p.status);
       return`<div class="pcard st-${s}" data-id="${esc(p.id)}"><div class="ph"><b>${esc(p.num)}</b><span>${esc(fdt(p.ms))}</span><span class="sp"></span>${owed(p)>0.004?`<span class="pill ${isLate(p)?"st-cancelado":"st-novo"}">${num_(p.pago)>0?"Falta "+esc(brl(owed(p))):"A receber"}</span>`:`<span class="pill st-entregue">Pago</span>`}<b>${esc(brl(num_(p.total)))}</b></div>
-<div class="pc"><b>${esc(c.nome)}</b> · <a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a> · ${esc(p.entrega)}${c.end?" — "+esc(c.end):""}</div>
+<div class="pc"><b>${c.est?esc(c.est)+" — ":""}${esc(c.nome)}</b> · <a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a> · ${esc(p.entrega)}${c.end?" — "+esc(c.end):""}</div>
 <ul>${its.map(i=>{const cp=S.produtos.find(x=>x.id===i.id),v=cp?numPreco(cp.preco):null,dv=i.preco!=null&&v!==null&&Math.abs(v-num_(i.preco))>0.005;return`<li>${esc(num_(i.qtd))}x ${esc(i.nome)} <i>${i.preco!=null?esc(brl(num_(i.preco)*num_(i.qtd))):"a consultar"}</i>${dv?` <b class="dvp" title="Preço do pedido diferente do cadastro atual">⚠ cadastro hoje: ${esc(brl(v))}</b>`:""}</li>`}).join("")}</ul>${p.obs?`<div class="po">Obs: ${esc(p.obs)}</div>`:""}
 <div class="pa"><select data-st>${ST.slice(0,4).map(d=>`<option value="${d[0]}" ${d[0]===s?"selected":""}>${d[1].replace(/s$/,"")}</option>`).join("")}</select><a class="btn" href="${esc(waTo(c.fone,"Olá "+String(c.nome||"")+"! Sobre o pedido "+String(p.num||"")+": "))}" target="_blank" rel="noopener">Responder no WhatsApp</a>${NX[s]?`<button class="btn adv" data-adv="${NX[s][0]}">${NX[s][1]}</button>`:""}<button class="ic del" data-del title="Excluir">🗑</button></div></div>`};
     if(PD.st==="todos"){h=`<div class="kan">`+[["novo","🟠 Novos"],["separando","🔵 Separando"],["entregue","🟢 Entregues"]].map(([s,l])=>{const it=PED.filter(p=>stOk(p.status)===s).slice(0,s==="entregue"?15:100);return`<div class="kcol"><h3>${l} <span>${PED.filter(p=>stOk(p.status)===s).length}</span></h3>${it.map(card).join("")||`<div class="empty">—</div>`}</div>`}).join("")+`</div>`}
     else h=list.map(card).join("")||`<div class="empty">Nenhum pedido aqui.</div>`}
-  else if(PD.v==="cli"){const stat={};live.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);const x=stat[k]||(stat[k]={nome:c.nome,fone:c.fone,end:c.end,n:0,tot:0,last:0});x.n++;x.tot+=num_(p.total);if(p.ms>x.last){x.last=p.ms;x.nome=c.nome;x.end=c.end}});
+  else if(PD.v==="cli"){const stat={};live.forEach(p=>{const c=p.cliente||{},k=dig(c.fone)||("n:"+c.nome);const x=stat[k]||(stat[k]={nome:c.nome,est:c.est,fone:c.fone,end:c.end,n:0,tot:0,last:0});x.n++;x.tot+=num_(p.total);if(p.ms>x.last){x.last=p.ms;x.nome=c.nome;x.est=c.est;x.end=c.end}});
     const regKeys=new Set(CLIS.map(c=>dig(c.fone)));
     const reg=CLIS.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),"pt"));
     CDER=Object.entries(stat).filter(([k])=>!regKeys.has(k)).map(([k,x])=>({k,...x})).sort((a,b)=>b.last-a.last);
     h=`<div class="bar"><button class="btn pri" data-cnew>+ Novo cliente</button></div>`+
     (reg.length?`<table class="ptab"><tr><th>Cliente</th><th>WhatsApp</th><th>Pedidos</th><th>Total</th><th>Último</th><th></th></tr>${reg.map(c=>{const x=stat[dig(c.fone)]||{n:0,tot:0,last:0};return`<tr><td>${esc(c.nome)}${c.end?`<br><small>${esc(c.end)}</small>`:""}${c.obs?`<br><small>${esc(c.obs)}</small>`:""}</td><td><a href="${esc(waTo(c.fone))}" target="_blank" rel="noopener">${esc(c.fone)}</a></td><td>${esc(x.n)}</td><td>${esc(brl(x.tot))}</td><td>${x.last?esc(fdt(x.last)):"—"}</td><td style="white-space:nowrap"><button class="ic" data-cedit="${esc(c.id)}" title="Editar">✎</button> <button class="ic del" data-cdel="${esc(c.id)}" title="Excluir">🗑</button></td></tr>`}).join("")}</table>`:`<div class="empty">Nenhum cliente cadastrado. Use “+ Novo cliente”.</div>`)+
-    (CDER.length?`<h3 style="margin:18px 0 6px;font-size:14px;color:var(--brand-d)">Fizeram pedidos, mas não estão cadastrados</h3><table class="ptab"><tr><th>Cliente</th><th>WhatsApp</th><th>Pedidos</th><th>Total</th><th></th></tr>${CDER.map((x,i)=>`<tr><td>${esc(x.nome)}</td><td><a href="${esc(waTo(x.fone))}" target="_blank" rel="noopener">${esc(x.fone)}</a></td><td>${esc(x.n)}</td><td>${esc(brl(x.tot))}</td><td><button class="btn" data-creg="${i}">Cadastrar</button></td></tr>`).join("")}</table><p class="hint">Para remover um cliente desta lista, exclua os pedidos dele na aba Pedidos.</p>`:"")}
+    (CDER.length?`<h3 style="margin:18px 0 6px;font-size:14px;color:var(--brand-d)">Fizeram pedidos, mas não estão cadastrados</h3><table class="ptab"><tr><th>Cliente</th><th>WhatsApp</th><th>Pedidos</th><th>Total</th><th></th></tr>${CDER.map((x,i)=>`<tr><td>${x.est?`<b>${esc(x.est)}</b><br><small>${esc(x.nome)}</small>`:esc(x.nome)}</td><td><a href="${esc(waTo(x.fone))}" target="_blank" rel="noopener">${esc(x.fone)}</a></td><td>${esc(x.n)}</td><td>${esc(brl(x.tot))}</td><td><button class="btn" data-creg="${i}">Cadastrar</button></td></tr>`).join("")}</table><p class="hint">Para remover um cliente desta lista, exclua os pedidos dele na aba Pedidos.</p>`:"")}
   else{const m={};live.forEach(p=>(Array.isArray(p.itens)?p.itens:[]).forEach(i=>{const k=String(i.nome),x=m[k]||(m[k]={nome:k,q:0,v:0});x.q+=num_(i.qtd);x.v+=num_(i.preco)*num_(i.qtd)}));
     const rows=Object.values(m).sort((a,b)=>b.q-a.q).slice(0,20),mx=rows.length?rows[0].q:1;
     h=rows.length?`<table class="ptab"><tr><th>Produto</th><th>Qtd</th><th>Valor</th></tr>${rows.map(x=>`<tr><td>${esc(x.nome)}<span class="tb" style="width:${Math.max(4,Math.round(x.q/mx*100))}%"></span></td><td>${esc(x.q)}</td><td>${esc(brl(x.v))}</td></tr>`).join("")}</table>`:`<div class="empty">Ainda não há vendas.</div>`}
@@ -1152,11 +1170,11 @@ $("#pdbody").addEventListener("click",e=>{
   const ad=e.target.closest("[data-adv]");if(ad&&FS){FS.collection("pedidos").doc(ad.closest(".pcard").dataset.id).update({status:ad.dataset.adv}).catch(()=>{$("#saved").textContent="Sem permissão"});return}
   if(e.target.closest("[data-cnew]"))return cOpen("");
   const ce=e.target.closest("[data-cedit]");if(ce)return cOpen(ce.dataset.cedit);
-  const cr=e.target.closest("[data-creg]");if(cr){const x=CDER[+cr.dataset.creg];if(x)cOpen("",{nome:x.nome,fone:dig(x.fone),end:x.end});return}
+  const cr=e.target.closest("[data-creg]");if(cr){const x=CDER[+cr.dataset.creg];if(x)cOpen("",{nome:x.est||x.nome,fone:dig(x.fone),end:x.end,obs:x.est?"Contato: "+x.nome:""});return}
   const cd=e.target.closest("[data-cdel]");if(cd&&FS){const c=CLIS.find(x=>x.id===cd.dataset.cdel);if(c&&confirm("Excluir o cliente "+c.nome+"?\nOs pedidos dele continuam no histórico."))FS.collection("clientes").doc(c.id).delete().catch(()=>{});return}
   const d=e.target.closest("[data-del]");if(!d||!FS)return;if(!confirm("Excluir este pedido? Não dá para desfazer."))return;FS.collection("pedidos").doc(d.closest(".pcard").dataset.id).delete().catch(()=>{})});
 $("#pdcsv").addEventListener("click",()=>{const q=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const rows=[["Pedido","Data","Cliente","Telefone","Entrega","Endereço","Status","Total","Itens"],...PED.map(p=>{const c=p.cliente||{};return[p.num,fdt(p.ms),c.nome,c.fone,p.entrega,c.end,stOk(p.status),num_(p.total).toFixed(2).replace(".",","),(Array.isArray(p.itens)?p.itens:[]).map(i=>num_(i.qtd)+"x "+i.nome).join(" | ")]})];
+  const rows=[["Pedido","Data","Estabelecimento","Cliente","Telefone","Entrega","Endereço","Status","Total","Itens"],...PED.map(p=>{const c=p.cliente||{};return[p.num,fdt(p.ms),c.est||"",c.nome,c.fone,p.entrega,c.end,stOk(p.status),num_(p.total).toFixed(2).replace(".",","),(Array.isArray(p.itens)?p.itens:[]).map(i=>num_(i.qtd)+"x "+i.nome).join(" | ")]})];
   download("pedidos-fg.csv",new Blob(["﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv"}))});
 
 /* ---------- importar planilha ---------- */
